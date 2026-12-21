@@ -19,6 +19,7 @@
 - Received approval to begin implementation.
 - Created the npm workspaces, strict TypeScript configuration, lint/format/test scripts, Docker Compose PostgreSQL service and validated API environment configuration.
 - Added focused environment-validation tests and pinned patched lint/test tooling; the final npm audit reported zero vulnerabilities.
+- Initialized `main`, configured `origin` as `https://github.com/vishalsaw28/twiggy-genie.git`, and pushed the project baseline. Future commits can be pushed to the tracked `origin/main` branch.
 
 ## Pending
 
@@ -47,6 +48,7 @@
 | 2026-12-21 | Docker Compose config | `docker compose config --quiet` — passed |
 | 2026-12-21 | PostgreSQL health check | Blocked — Docker daemon pipe unavailable; `com.docker.service` is stopped |
 | 2026-12-21 | Clean install (`npm ci`) | Blocked — OneDrive returned `EBUSY` while removing a dependency directory; `npm install` restored dependencies successfully |
+| 2026-12-22 | GitHub publish | Initial project commit `ebe39c4` pushed to `origin/main` |
 
 ## Known risks and decisions to resolve
 
