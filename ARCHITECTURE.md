@@ -59,6 +59,8 @@ The API process owns the business rules and persistence. REST routes, MCP tools,
 
 ### PostgreSQL, Prisma and simulator
 
+The current Prisma baseline is pinned to 6.12.0 because the newer Prisma CLI versions tested in this workspace pulled a high-severity `effect` advisory; npm audit is clean on this baseline. Revisit the upgrade when a patched Prisma CLI release is available.
+
 Core records: `User`, `Address`, `Restaurant`, `Dish`, `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderStatusEvent`, and `OrderConfirmation`.
 
 - Users own carts, confirmations and orders via foreign keys. Add indexes for ownership, active cart, restaurant/dish lookup, order status and simulator due time.

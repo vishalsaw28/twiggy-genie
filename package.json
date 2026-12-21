@@ -12,10 +12,14 @@
     "lint": "eslint apps eslint.config.mjs",
     "format": "prettier --write \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\"",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\"",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run db:generate --workspace=@twiggy/api && npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "db:up": "docker compose up -d postgres",
-    "db:down": "docker compose stop postgres"
+    "db:down": "docker compose stop postgres",
+    "db:generate": "npm run db:generate --workspace=@twiggy/api",
+    "db:validate": "npm run db:validate --workspace=@twiggy/api",
+    "db:migrate": "npm run db:migrate --workspace=@twiggy/api",
+    "db:seed": "npm run db:seed --workspace=@twiggy/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

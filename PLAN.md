@@ -27,7 +27,7 @@ The initial planning deliverables are complete. The user approved implementation
 | Language/runtime  | Strict TypeScript on Node.js LTS; browser UI in Next.js                                                           |
 | API and MCP       | Express hosts REST routes and the official MCP TypeScript SDK Streamable HTTP endpoint at `/mcp`                  |
 | Agent             | Vercel AI SDK with Gemini; its server-side tool adapters call the same MCP tools available to external clients    |
-| Persistence       | PostgreSQL with Prisma; use migrations and transactional order placement                                          |
+| Persistence       | PostgreSQL with Prisma 6.12.0; use migrations and transactional order placement                                   |
 | Web UI            | Next.js, Tailwind CSS, Shadcn UI; streaming chat, visible tool trace, live cart view                              |
 | Authentication    | Password hashing and signed JWT bearer tokens; every protected operation derives the user from the verified token |
 | Testing           | Vitest, Supertest, database-backed integration tests, plus a reproducible intent-eval script                      |
@@ -90,9 +90,9 @@ Define Prisma models for users, addresses, restaurants, dishes, carts/items, ord
 
 **Exit gate:** migration applies on an empty database; seed imports 120 restaurants and 3,000 dishes with stable IDs and 25 dishes per restaurant; rollback/reseed behavior is documented and tested.
 
-- [ ] T005 [Plan:2.1] Define user, profile and address persistence in `apps/api/prisma/schema.prisma`.
-- [ ] T006 [Plan:2.1] Define catalog, cart, order, status-event and confirmation models with ownership/index/unique constraints in `apps/api/prisma/schema.prisma`.
-- [ ] T007 [P] [Plan:2.2] Add seed input validation and JSON catalog import in `apps/api/prisma/seed.ts` and `apps/api/src/catalog/seedValidation.ts`.
+- [x] T005 [Plan:2.1] Define user, profile and address persistence in `apps/api/prisma/schema.prisma`.
+- [x] T006 [Plan:2.1] Define catalog, cart, order, status-event and confirmation models with ownership/index/unique constraints in `apps/api/prisma/schema.prisma`.
+- [x] T007 [P] [Plan:2.2] Add seed input validation and JSON catalog import in `apps/api/prisma/seed.ts` and `apps/api/src/catalog/seedValidation.ts`.
 - [ ] T008 [Plan:2.2] Add migration and seed integration tests in `apps/api/src/catalog/seedValidation.test.ts`.
 
 ### Milestone 3 — Authentication and profile isolation
