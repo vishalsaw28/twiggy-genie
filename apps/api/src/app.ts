@@ -2,6 +2,7 @@ import { catalogRoutes } from "./catalog/catalogRoutes.js";
 import { orderRoutes } from "./orders/orderRoutes.js";
 import { authenticate } from "./auth/authMiddleware.js";
 import { mcpEndpoint } from "./mcp/mcpServer.js";
+import { chatRoutes } from "./agent/chatService.js";
 import express from "express";
 import { authRoutes } from "./auth/authRoutes.js";
 import { handleError, type Context } from "./http.js";
@@ -37,7 +38,7 @@ export function createApp(ctx: Context) {
   });
   app.use("/api", authRoutes(ctx));
   app.all("/mcp", authenticate(ctx), mcpEndpoint(ctx));
-  app.use("/api", authenticate(ctx), catalogRoutes(ctx), orderRoutes(ctx));
+  app.use("/api", authenticate(ctx), catalogRoutes(ctx), orderRoutes(ctx), chatRoutes(ctx));
   app.use(handleError);
   return app;
 }

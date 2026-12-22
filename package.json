@@ -12,7 +12,7 @@
     "lint": "eslint apps packages eslint.config.mjs",
     "format": "prettier --write \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\"",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\"",
-    "typecheck": "npm run contracts && npm run db:generate --workspace=@twiggy/api && npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run contracts && npm run typecheck --workspaces --if-present",
     "test": "npm run contracts && npm run test --workspaces --if-present",
     "test:db": "npm run contracts && npm run test:db --workspace=@twiggy/api",
     "db:up": "docker compose up -d postgres",
@@ -37,7 +37,8 @@
     "vitest": "^4.1.12"
   },
   "optionalDependencies": {
-    "@esbuild/win32-x64": "0.28.2"
+    "@esbuild/win32-x64": "0.28.2",
+    "lightningcss-win32-x64-msvc": "1.33.0"
   },
   "engines": {
     "node": ">=22"

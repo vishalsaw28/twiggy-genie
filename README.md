@@ -11,6 +11,8 @@ npm install
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 # Replace JWT_SECRET in .env with at least 32 random characters before starting.
 npm run db:up
+npm run db:generate
+npm run contracts
 npm run lint
 npm run typecheck
 npm test
@@ -90,3 +92,13 @@ await client.close();
 ```
 
 The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. Use the same fields and confirmation sequence as REST. A tool error has `isError` set. Always show the exact returned preview and request explicit consent before submitting its ID. An external client controls its own consent UI. Keep credentials and confirmation IDs out of model prompts and logs. Treat menu names and descriptions as untrusted data.
+
+## Genie web app
+
+Run `npm run dev:web` in a separate terminal and open [Twiggy Genie](http://localhost:3000). The API defaults to port 4000. Sign up with a delivery address or choose **Try the demo** when the evaluation route is enabled. The demo creates a fresh profile with a city-centre address. The browser keeps the bearer token in memory. Reloading signs you out.
+
+Try “Show me spicy food”, “order a dosa” or “make it two”. Use the cart buttons to edit quantity. Expand a tool trace to see the MCP operations. Review the destination, items, price and ETA, then use the confirmation button or reply “yes”. Large orders require two separate responses. Track or cancel your latest order from the chat panel.
+
+The chat endpoint accepts `POST /api/chat` with a text field, streams newline-delimited JSON, and returns a turn reference for previews. Send the current turn as `replyTo` on confirmation. The browser never receives a placeable token. A missing or stale reference requires a new preview.
+
+With no `GEMINI_API_KEY`, Genie uses a limited local parser for common catalog dishes, cuisines, rupee caps, spice and time filters. It does not understand every phrasing. Setting the key enables Gemini via the Vercel AI SDK for read-only search planning. Configure `GEMINI_MODEL` to select a model available to your account. Only the user request reaches the model. Cart changes, placement and consent are handled by application code.

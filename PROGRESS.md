@@ -92,3 +92,10 @@ Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks 
 ## Milestone 5
 
 `npm run test:services` passed 22 tests, with the rollback suite skipped. A real SDK client connected over HTTP, listed and called all eight tools and verified bearer, ownership, policy and confirmation failures. `npm run lint`, `npm run typecheck -w @twiggy/api` and `npm run build` passed after correcting the optional stateless transport setting and the SDK schema types.
+
+## Milestone 6
+
+- `npm run test:services` passed 25 tests, skipping only migration recovery. The first chat run failed because a restaurant name was mistaken for a dish. Fixed the parser and re-ran successfully.
+- `npm test -w @twiggy/web` passed 1 rendering test covering preview stages and escaped catalog text. `npm run lint`, `npm run typecheck` and `npm run build` passed after separating Prisma generation from type checking, fixing a TypeScript spread and restoring the Windows Lightning CSS binary.
+- `npm run db:migrate` and `npm run db:seed` applied both migrations and loaded 120 restaurants and 3,000 dishes in local development. HTTP checks on /chat and /ready returned 200. Interactive browser access was unavailable.
+- Local parser tested without a Gemini key by request. Live Gemini inference and billing remain unverified.
