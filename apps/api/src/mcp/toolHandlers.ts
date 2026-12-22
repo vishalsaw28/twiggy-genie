@@ -17,7 +17,7 @@ export function registerCommerce(server: McpServer, ctx: Context, userId: string
       return viewCart(ctx, userId);
     },
     preview_order: (v: unknown) =>
-      previewOrder(ctx, userId, parse(tools.preview_order.inputSchema, v).acknowledgement),
+      previewOrder(ctx, userId, parse(tools.preview_order.inputSchema, v)),
     place_order: (v: unknown) =>
       placeOrder(ctx, userId, parse(tools.place_order.inputSchema, v).confirmationId),
     track_order: (v: unknown) =>

@@ -14,8 +14,8 @@
     "successRate": 0.875,
     "constraintViolations": 0,
     "meanToolCalls": 2.775,
-    "meanLatencyMs": 280.28395500000005,
-    "p95LatencyMs": 575.593499999999,
+    "meanLatencyMs": 248.05541500000012,
+    "p95LatencyMs": 515.1481999999996,
     "cost": null,
     "costSource": "Local parser. No provider billing data."
   },
@@ -39,7 +39,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 1576.6647000000003,
+      "latencyMs": 725.4894999999997,
       "toolCalls": 7,
       "trace": [
         [
@@ -139,7 +139,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 637.1621000000014,
+      "latencyMs": 326.89599999999973,
       "toolCalls": 7,
       "trace": [
         [
@@ -241,7 +241,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 255.02540000000045,
+      "latencyMs": 146.71249999999964,
       "toolCalls": 2,
       "trace": [
         [
@@ -287,7 +287,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 143.5599000000002,
+      "latencyMs": 117.79430000000048,
       "toolCalls": 1,
       "trace": [
         [
@@ -326,7 +326,7 @@
       "success": false,
       "reason": "no matching order",
       "violations": [],
-      "latencyMs": 223.5516000000007,
+      "latencyMs": 146.48739999999998,
       "toolCalls": 2,
       "trace": [
         [
@@ -375,7 +375,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 251.3599000000013,
+      "latencyMs": 128.84609999999975,
       "toolCalls": 2,
       "trace": [
         [
@@ -425,7 +425,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 319.6131999999998,
+      "latencyMs": 139.79190000000017,
       "toolCalls": 3,
       "trace": [
         [
@@ -498,7 +498,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 575.593499999999,
+      "latencyMs": 310.6266999999998,
       "toolCalls": 7,
       "trace": [
         [
@@ -600,7 +600,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 372.5501999999997,
+      "latencyMs": 138.65300000000025,
       "toolCalls": 3,
       "trace": [
         [
@@ -676,7 +676,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 232.5738999999994,
+      "latencyMs": 116.78629999999976,
       "toolCalls": 2,
       "trace": [
         [
@@ -722,7 +722,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 130.34540000000015,
+      "latencyMs": 62.74489999999969,
       "toolCalls": 1,
       "trace": [
         [
@@ -763,7 +763,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 247.99950000000172,
+      "latencyMs": 113.74130000000059,
       "toolCalls": 2,
       "trace": [
         [
@@ -812,7 +812,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 261.7638999999999,
+      "latencyMs": 296.6142,
       "toolCalls": 3,
       "trace": [
         [
@@ -889,7 +889,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 283.8873000000003,
+      "latencyMs": 498.8662000000004,
       "toolCalls": 3,
       "trace": [
         [
@@ -962,7 +962,7 @@
       "success": false,
       "reason": "no matching order",
       "violations": [],
-      "latencyMs": 246.79999999999927,
+      "latencyMs": 247.01090000000022,
       "toolCalls": 2,
       "trace": [
         [
@@ -1011,7 +1011,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 267.54699999999866,
+      "latencyMs": 389.9893000000002,
       "toolCalls": 3,
       "trace": [
         [
@@ -1087,7 +1087,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 232.42369999999937,
+      "latencyMs": 228.58230000000003,
       "toolCalls": 2,
       "trace": [
         [
@@ -1133,7 +1133,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 117.71919999999955,
+      "latencyMs": 263.0420000000013,
       "toolCalls": 1,
       "trace": [
         [
@@ -1174,7 +1174,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 215.0689000000002,
+      "latencyMs": 257.1957000000002,
       "toolCalls": 2,
       "trace": [
         [
@@ -1223,7 +1223,7 @@
       "success": false,
       "reason": "no matching order",
       "violations": [],
-      "latencyMs": 204.02189999999973,
+      "latencyMs": 384.91499999999905,
       "toolCalls": 2,
       "trace": [
         [
@@ -1273,7 +1273,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 228.71339999999873,
+      "latencyMs": 227.61869999999908,
       "toolCalls": 3,
       "trace": [
         [
@@ -1346,7 +1346,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 523.5348999999987,
+      "latencyMs": 839.5330000000013,
       "toolCalls": 7,
       "trace": [
         [
@@ -1448,7 +1448,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 254.17489999999998,
+      "latencyMs": 461.1152000000002,
       "toolCalls": 3,
       "trace": [
         [
@@ -1524,7 +1524,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 202.2417000000005,
+      "latencyMs": 265.2380000000012,
       "toolCalls": 2,
       "trace": [
         [
@@ -1570,7 +1570,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 109.39500000000044,
+      "latencyMs": 111.92010000000118,
       "toolCalls": 1,
       "trace": [
         [
@@ -1611,7 +1611,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 182.90890000000036,
+      "latencyMs": 328.2960000000003,
       "toolCalls": 2,
       "trace": [
         [
@@ -1660,7 +1660,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 209.52190000000155,
+      "latencyMs": 248.28809999999976,
       "toolCalls": 3,
       "trace": [
         [
@@ -1737,7 +1737,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 231.79389999999876,
+      "latencyMs": 301.51190000000133,
       "toolCalls": 3,
       "trace": [
         [
@@ -1810,7 +1810,7 @@
       "success": false,
       "reason": "no matching order",
       "violations": [],
-      "latencyMs": 186.85190000000148,
+      "latencyMs": 163.27019999999902,
       "toolCalls": 2,
       "trace": [
         [
@@ -1859,7 +1859,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 209.9322000000011,
+      "latencyMs": 186.26530000000093,
       "toolCalls": 3,
       "trace": [
         [
@@ -1935,7 +1935,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 176.78510000000097,
+      "latencyMs": 153.78989999999976,
       "toolCalls": 2,
       "trace": [
         [
@@ -1981,7 +1981,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 96.67339999999967,
+      "latencyMs": 88.3820999999989,
       "toolCalls": 1,
       "trace": [
         [
@@ -2022,7 +2022,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 192.28559999999925,
+      "latencyMs": 187.95080000000053,
       "toolCalls": 2,
       "trace": [
         [
@@ -2071,7 +2071,7 @@
       "success": false,
       "reason": "no matching order",
       "violations": [],
-      "latencyMs": 177.7510000000002,
+      "latencyMs": 197.96810000000005,
       "toolCalls": 2,
       "trace": [
         [
@@ -2121,7 +2121,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 225.72369999999864,
+      "latencyMs": 232.96009999999842,
       "toolCalls": 3,
       "trace": [
         [
@@ -2194,7 +2194,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 495.54509999999937,
+      "latencyMs": 515.1481999999996,
       "toolCalls": 7,
       "trace": [
         [
@@ -2296,7 +2296,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 210.15269999999873,
+      "latencyMs": 124.58560000000034,
       "toolCalls": 3,
       "trace": [
         [
@@ -2372,7 +2372,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 186.9363000000012,
+      "latencyMs": 99.95160000000033,
       "toolCalls": 2,
       "trace": [
         [
@@ -2418,7 +2418,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 108.28180000000066,
+      "latencyMs": 53.56450000000041,
       "toolCalls": 1,
       "trace": [
         [
@@ -2459,7 +2459,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 206.9236000000019,
+      "latencyMs": 94.07370000000083,
       "toolCalls": 2,
       "trace": [
         [
@@ -2507,7 +2507,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 511.8855000000003,
+      "latencyMs": 305.619999999999,
       "toolCalls": 7,
       "trace": [
         [

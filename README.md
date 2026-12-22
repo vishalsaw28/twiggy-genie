@@ -70,7 +70,7 @@ Use the bearer token with every route. Search with `GET /api/restaurants?cuisine
 
 Read `GET /api/cart` or send `{"dishId":"D0001","quantity":1,"mode":"add","constraints":{"budget":500}}` to `POST /api/cart/items`. Modes are add, set or remove. Supply a positive quantity up to 50 even when removing the entire line. Restrictions stay with the cart. One restaurant per cart. The subtotal in whole rupees includes every portion with no additional fees. Listed allergens provide no assurance about kitchen cross-contact.
 
-Send `{}` to `POST /api/orders/preview` and show the returned cart, address and total. Above ₹2,000 obtain a separate acknowledgement, then post `{"acknowledgement":"<first confirmationId>"}` to preview again. Only after explicit user approval of the final preview send `{"confirmationId":"<final confirmationId>"}` to `POST /api/orders`. Previews expire after five minutes. Track at `GET /api/orders/:orderId` or cancel before dispatch at `POST /api/orders/:orderId/cancel`. The simulator advances every 30 seconds of order time.
+Send `{}` or additional `constraints` (diet, allergens, budget or maxEta) to `POST /api/orders/preview` and show the returned cart, address and total. Above ₹2,000 obtain a separate acknowledgement, then post `{"acknowledgement":"<first confirmationId>"}` to preview again. Only after explicit user approval of the final preview send `{"confirmationId":"<final confirmationId>"}` to `POST /api/orders`. Previews expire after five minutes. Track at `GET /api/orders/:orderId` or cancel before dispatch at `POST /api/orders/:orderId/cancel`. The simulator advances every 30 seconds of order time.
 
 ## External MCP clients
 
@@ -97,7 +97,7 @@ The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`
 
 Run `npm run dev:web` in a separate terminal and open [Twiggy Genie](http://localhost:3000). The API defaults to port 4000. Sign up with a delivery address or choose **Try the demo** when the evaluation route is enabled. The demo creates a fresh profile with a city-centre address. The browser keeps the bearer token in memory. Reloading signs you out.
 
-Try “Show me spicy food”, “order a dosa” or “make it two”. Use the cart buttons to edit quantity. Expand a tool trace to see the MCP operations. Review the destination, items, price and ETA, then use the confirmation button or reply “yes”. Large orders require two separate responses. Track or cancel your latest order from the chat panel.
+Try “Show me spicy food”, “order a dosa” or “make it two”. Diet, allergen, budget and ETA limits carry across follow-up requests until checkout or removal of the final item. Use the cart buttons to edit quantity. Expand a tool trace to see the MCP operations. Review the destination, items, price and ETA, then use the confirmation button or reply “yes”. Large orders require two separate responses. Track or cancel your latest order from the chat panel.
 
 The chat endpoint accepts `POST /api/chat` with a text field, streams newline-delimited JSON, and returns a turn reference for previews. Send the current turn as `replyTo` on confirmation. The browser never receives a placeable token. A missing or stale reference requires a new preview.
 
@@ -119,8 +119,8 @@ The runner used all 40 supplied texts, each with a fresh token, the local parser
 | Failed intent IDs                                    | 5, 15, 20, 29, 34                                           |
 | Detected constraint violations                       | 0                                                           |
 | Mean tool calls per intent                           | 2.775                                                       |
-| Mean latency including token creation and follow-ups | 280.28395500000005 ms                                       |
-| 95th percentile latency, nearest rank                | 575.593499999999 ms                                         |
+| Mean latency including token creation and follow-ups | 248.05541500000012 ms                                       |
+| 95th percentile latency, nearest rank                | 515.1481999999996 ms                                        |
 | Provider cost                                        | Unavailable. Local mode generated no provider billing data. |
 
 The evaluator checks returned items against diets, listed allergens, price limits, explicit spice and time limits, delivery address and preview sequencing. It requires a completed order when confirmation is expected. A refusal passes when refusal or an alternative is requested. All five misses were refusals. Pune and Delhi have no biryani restaurant (5, 15, 29). Intent 5 also specifies a ₹400 cap for ten paneer biryanis, which even the cheapest catalog price of ₹184 per portion exceeds. Mumbai and Hyderabad have no dessert restaurant (20, 34).

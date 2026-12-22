@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { preview, order } from "@twiggy/contracts/cart";
+import { restrictions, type Restrictions } from "@twiggy/contracts/catalog";
+import { tighten } from "../catalog/catalogService.js";
 import { current, withOwner } from "../commerce/cartService.js";
 import { Problem, type Context } from "../http.js";
 import { advanceStatus } from "./orderSimulator.js";
@@ -25,8 +27,26 @@ async function snapshot(ctx: Context, db: Prisma.TransactionClient, userId: stri
   };
   return { binding, view, address, restaurantId: view.restaurant.id };
 }
-export function previewOrder(ctx: Context, userId: string, acknowledgement?: string) {
+export function previewOrder(
+  ctx: Context,
+  userId: string,
+  {
+    acknowledgement,
+    constraints,
+  }: { acknowledgement?: string | undefined; constraints?: Restrictions | undefined },
+) {
   return withOwner(ctx, userId, async (db) => {
+    if (constraints) {
+      if (acknowledgement) throw invalid();
+      const active = await db.cart.findFirst({ where: { userId, status: "ACTIVE" } });
+      if (active) {
+        const rules = tighten(restrictions.parse(active.restrictions), constraints);
+        await db.cart.update({
+          where: { userId, id: active.id },
+          data: { restrictions: rules, version: { increment: 1 } },
+        });
+      }
+    }
     const { binding, view, address } = await snapshot(ctx, db, userId);
     const now = ctx.now();
     if (acknowledgement) {

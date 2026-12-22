@@ -8,7 +8,8 @@ import {
   type ChatMessage,
   type Choice,
 } from "@twiggy/contracts/chat";
-import type { Filters } from "@twiggy/contracts/catalog";
+import { tighten } from "../catalog/catalogService.js";
+import type { Filters, Restrictions } from "@twiggy/contracts/catalog";
 import { identity } from "../auth/authMiddleware.js";
 import { parse, Problem, type Context } from "../http.js";
 import { connect, planSearch, type AgentTools, type Emit } from "./agentTools.js";
@@ -16,6 +17,7 @@ import { interpret, count, quantityWord } from "./intent.js";
 type Outcome = Extract<ChatEvent, { type: "result" }>["outcome"];
 type Session = {
   expires: number;
+  constraints?: Restrictions;
   pending?: { turn: string; value: Preview };
   options?: { choices: Choice[]; criteria: Filters; quantity: number };
   orderId?: string;
@@ -43,7 +45,9 @@ async function respond(
     return outcome;
   };
   const show = async (acknowledgement?: string): Promise<Outcome> => {
-    const value = await tools.preview(acknowledgement ? { acknowledgement } : {});
+    const value = await tools.preview(
+      acknowledgement ? { acknowledgement } : { constraints: state.constraints },
+    );
     const turn = randomUUID();
     state.pending = { turn, value };
     const { cart, address, expiresAt, requiresAdditionalConfirmation } = value;
@@ -65,6 +69,7 @@ async function respond(
       return answer("clarify", "Please review a current preview first. Shall I show your cart?");
     if (pending.value.requiresAdditionalConfirmation) return show(pending.value.confirmationId);
     const order = await tools.place({ confirmationId: pending.value.confirmationId });
+    delete state.constraints;
     state.orderId = order.orderId;
     emit({ type: "order", order });
     emit({ type: "cart", cart: await tools.cart({}) });
@@ -112,7 +117,13 @@ async function respond(
     mode: "set" | "add" | "remove",
     constraints: Filters = {},
   ) => {
-    const updated = await tools.edit({ dishId, quantity, mode, constraints });
+    const updated = await tools.edit({
+      dishId,
+      quantity,
+      mode,
+      constraints: { ...constraints, ...tighten(state.constraints ?? {}, constraints) },
+    });
+    if (!updated.items.length) delete state.constraints;
     emit({ type: "cart", cart: updated });
     return updated.items.length ? show() : answer("updated", "Your cart is now empty.");
   };
@@ -135,12 +146,15 @@ async function respond(
     return add(choice.id, options.quantity, "add", options.criteria);
   }
   const request = interpret(text);
+  state.constraints = tighten(state.constraints ?? {}, request.criteria);
+  request.criteria = { ...request.criteria, ...state.constraints };
   if (
     (!request.meaningful && !ctx.env.GEMINI_API_KEY) ||
     /^(something nice|something good|make it .+|yes .+)$/i.test(text)
   )
     return answer("clarify", "What dish or cuisine are you in the mood for?");
   const plan = await planSearch(ctx, tools, input.text, request.criteria);
+  state.constraints = tighten(state.constraints, plan.criteria);
   usage.inputTokens = plan.inputTokens;
   usage.outputTokens = plan.outputTokens;
   const choices: Choice[] = [];

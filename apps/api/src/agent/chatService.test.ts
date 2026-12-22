@@ -57,6 +57,17 @@ integration("Genie over HTTP and MCP", () => {
       .send({ text: "yes", confirmationId: "fake" })
       .expect(400);
   }, 30000);
+  it("preserves tightened constraints across clarification, re-preview and quantity changes", async () => {
+    const a = await user();
+    expect((await send(a, "no eggs")).outcome).toBe("clarify");
+    expect((await send(a, "order egg fried rice")).outcome).toBe("refuse");
+    const p = await send(a, "order a dosa");
+    expect(p.preview).toBeDefined();
+    await send(a, "under 100");
+    expect((await send(a, "preview")).outcome).toBe("refuse");
+    expect((await send(a, "make it two")).outcome).toBe("refuse");
+    expect((await send(a, "yes", p.preview?.turn)).order).toBeUndefined();
+  }, 30000);
   it("requires distinct responses above the threshold, then tracks and cancels", async () => {
     const a = await user();
     const p = await send(a, "order 10 dosas");

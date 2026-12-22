@@ -13,13 +13,7 @@ export function orderRoutes(ctx: Context) {
     res.json(await changeCart(ctx, identity(res).userId, parse(mutation, req.body)));
   });
   router.post("/orders/preview", async (req, res) => {
-    res.json(
-      await previewOrder(
-        ctx,
-        identity(res).userId,
-        parse(previewInput, req.body ?? {}).acknowledgement,
-      ),
-    );
+    res.json(await previewOrder(ctx, identity(res).userId, parse(previewInput, req.body ?? {})));
   });
   router.post("/orders", async (req, res) => {
     res

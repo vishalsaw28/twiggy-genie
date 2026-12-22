@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { address, money } from "./auth.js";
-import { dish, dishId, filters, restaurantId } from "./catalog.js";
+import { dish, dishId, filters, restaurantId, restrictions } from "./catalog.js";
 export const empty = z.strictObject({});
 export const amount = z.number().int().min(1).max(50);
 export const mutation = z.strictObject({
@@ -18,7 +18,10 @@ export const cart = z.strictObject({
   budget: money,
 });
 const opaque = z.string().regex(/^[a-zA-Z0-9_-]{43}$/);
-export const previewInput = z.strictObject({ acknowledgement: opaque.optional() });
+export const previewInput = z.strictObject({
+  acknowledgement: opaque.optional(),
+  constraints: restrictions.optional(),
+});
 export const preview = z.strictObject({
   cart,
   address,

@@ -40,6 +40,20 @@ integration("Order safety", () => {
     await place(a, third.confirmationId).expect(409);
     await api.post("/api/orders/preview").set("Authorization", a).send({}).expect(409);
   });
+  it("uses the regular preview at exactly ₹2,000 and invalidates older previews", async () => {
+    const a = await user();
+    try {
+      await ctx.db.dish.update({ where: { id: "D0001" }, data: { price: 200 } });
+      await add(a, 10);
+      const first = await review(a),
+        latest = await review(a);
+      expect(latest.requiresAdditionalConfirmation).toBe(false);
+      await place(a, first.confirmationId).expect(409);
+      await place(a, latest.confirmationId).expect(201);
+    } finally {
+      await ctx.db.dish.update({ where: { id: "D0001" }, data: { price: 343 } });
+    }
+  });
   it("rechecks restaurant and catalog facts before placement", async () => {
     const a = await user({ diet: "veg" });
     await add(a);

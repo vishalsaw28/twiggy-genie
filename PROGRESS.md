@@ -105,3 +105,8 @@ Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks 
 - `npm run test:browser` passed the isolated Playwright Chromium test against the production app, including clarification, cart changes, high-value acknowledgement, final placement and cancellation.
 - With the documented disposable database configured, `npm run eval` passed transport and safety checks. The first schema validation exposed a supplied ₹400 budget in intent 5. It is now preserved. The complete rerun met 35 of 40 expectations with zero detected constraint violations. IDs 5, 15, 20, 29 and 34 failed. See README and `eval-results/local.json` for timings and redacted traces. Gemini was not invoked.
 - `npm run lint` and `node node_modules/typescript/bin/tsc -p scripts/tsconfig.json` passed after typing heterogeneous event items.
+
+## Final safety review
+
+- Fixed lost dietary and budget constraints when a user clarified a request before selecting a dish. The initial preview also accepts tighter limits and revalidates the cart. Acknowledgements cannot modify a pending preview.
+- `npm run test:db` passed all 28 API tests including rollback, reseeding and the exact ₹2,000 threshold. `npm run lint` and `npm run typecheck` passed. `npm run eval` reran all 40 intents with the same 35 passes, five refusals and zero detected violations. README and the saved report use this latest run.
