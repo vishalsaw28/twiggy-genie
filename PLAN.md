@@ -93,7 +93,7 @@ Define Prisma models for users, addresses, restaurants, dishes, carts/items, ord
 - [x] T005 [Plan:2.1] Define user, profile and address persistence in `apps/api/prisma/schema.prisma`.
 - [x] T006 [Plan:2.1] Define catalog, cart, order, status-event and confirmation models with ownership/index/unique constraints in `apps/api/prisma/schema.prisma`.
 - [x] T007 [P] [Plan:2.2] Add seed input validation and JSON catalog import in `apps/api/prisma/seed.ts` and `apps/api/src/catalog/seedValidation.ts`.
-- [ ] T008 [Plan:2.2] Add migration and seed integration tests in `apps/api/src/catalog/seedValidation.test.ts`.
+- [x] T008 [Plan:2.2] Add isolated migration and seed integration tests in `apps/api/src/catalog/seedIntegration.test.ts`.
 
 ### Milestone 3 — Authentication and profile isolation
 

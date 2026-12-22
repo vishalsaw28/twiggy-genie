@@ -30,6 +30,21 @@ npm run db:seed
 
 The seed validates the supplied JSON before writing and upserts restaurant and dish IDs without deleting user data. Dataset IDs are preserved.
 
+### Database integration test
+
+The integration test uses a disposable database named `twiggy_m2_test` and creates a temporary schema within it. It applies the migration to an empty schema, seeds twice to verify idempotency and counts, then drops and recreates only that temporary schema to verify migration and seed recovery. The schema is removed after the test.
+
+Create the dedicated test database once, then provide its URL when running the test:
+
+```powershell
+docker compose exec postgres psql -U twiggy -d postgres -c "CREATE DATABASE twiggy_m2_test;"
+$env:MILESTONE2_TEST_DATABASE_URL = "postgresql://twiggy:twiggy_dev_only@localhost:5432/twiggy_m2_test"
+npm run test:db
+Remove-Item Env:MILESTONE2_TEST_DATABASE_URL
+```
+
+Do not point `MILESTONE2_TEST_DATABASE_URL` at a development or production database. The runner rejects any database name other than `twiggy_m2_test`.
+
 ## Project status
 
 Implementation is underway. See [PLAN.md](./PLAN.md) for approved milestones and [PROGRESS.md](./PROGRESS.md) for completed checks. Setup and MCP/evaluation instructions will be expanded as those features are implemented.
