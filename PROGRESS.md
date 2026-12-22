@@ -99,3 +99,9 @@ Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks 
 - `npm test -w @twiggy/web` passed 1 rendering test covering preview stages and escaped catalog text. `npm run lint`, `npm run typecheck` and `npm run build` passed after separating Prisma generation from type checking, fixing a TypeScript spread and restoring the Windows Lightning CSS binary.
 - `npm run db:migrate` and `npm run db:seed` applied both migrations and loaded 120 restaurants and 3,000 dishes in local development. HTTP checks on /chat and /ready returned 200. Interactive browser access was unavailable.
 - Local parser tested without a Gemini key by request. Live Gemini inference and billing remain unverified.
+
+## Milestone 7 — measured evaluation
+
+- `npm run test:browser` passed the isolated Playwright Chromium test against the production app, including clarification, cart changes, high-value acknowledgement, final placement and cancellation.
+- With the documented disposable database configured, `npm run eval` passed transport and safety checks. The first schema validation exposed a supplied ₹400 budget in intent 5. It is now preserved. The complete rerun met 35 of 40 expectations with zero detected constraint violations. IDs 5, 15, 20, 29 and 34 failed. See README and `eval-results/local.json` for timings and redacted traces. Gemini was not invoked.
+- `npm run lint` and `node node_modules/typescript/bin/tsc -p scripts/tsconfig.json` passed after typing heterogeneous event items.

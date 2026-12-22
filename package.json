@@ -9,10 +9,10 @@
   "scripts": {
     "dev:api": "npm run contracts && npm run dev --workspace=@twiggy/api",
     "dev:web": "npm run contracts && npm run dev --workspace=@twiggy/web",
-    "lint": "eslint apps packages eslint.config.mjs",
-    "format": "prettier --write \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\"",
-    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\"",
-    "typecheck": "npm run contracts && npm run typecheck --workspaces --if-present",
+    "lint": "eslint apps packages scripts eslint.config.mjs",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\" \"scripts/**/*.{ts,json}\" \"apps/web/**/*.css\"",
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\" \"scripts/**/*.{ts,json}\" \"apps/web/**/*.css\"",
+    "typecheck": "npm run contracts && npm run typecheck --workspaces --if-present && tsc -p scripts/tsconfig.json",
     "test": "npm run contracts && npm run test --workspaces --if-present",
     "test:db": "npm run contracts && npm run test:db --workspace=@twiggy/api",
     "db:up": "docker compose up -d postgres",
@@ -23,10 +23,13 @@
     "db:seed": "npm run db:seed --workspace=@twiggy/api",
     "contracts": "npm run build -w @twiggy/contracts",
     "build": "npm run contracts && npm run build -w @twiggy/api && npm run build --if-present -w @twiggy/web",
-    "test:services": "npm run contracts && npm run test:services -w @twiggy/api"
+    "test:services": "npm run contracts && npm run test:services -w @twiggy/api",
+    "test:browser": "playwright test scripts/chat.spec.ts --workers=1 --reporter=line",
+    "eval": "npm run contracts && npm run eval -w @twiggy/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.0.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.0.0",
@@ -37,7 +40,10 @@
     "vitest": "^4.1.12"
   },
   "optionalDependencies": {
+    "@esbuild/linux-x64": "0.28.2",
     "@esbuild/win32-x64": "0.28.2",
+    "@rollup/rollup-linux-x64-gnu": "4.71.1",
+    "lightningcss-linux-x64-gnu": "1.33.0",
     "lightningcss-win32-x64-msvc": "1.33.0"
   },
   "engines": {

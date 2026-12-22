@@ -15,7 +15,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "build": "tsc -p tsconfig.json",
-    "test:services": "tsx scripts/runDatabaseIntegration.ts services"
+    "test:services": "tsx scripts/runDatabaseIntegration.ts services",
+    "eval": "tsx scripts/runDatabaseIntegration.ts eval"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.156",

@@ -11,3 +11,6 @@ apps/api/src/generated/
 
 *.tsbuildinfo
 apps/web/next-env.d.ts
+
+test-results/
+playwright-report/

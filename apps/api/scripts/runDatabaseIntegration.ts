@@ -44,7 +44,9 @@ try {
   const cli = resolve(apiDirectory, "node_modules/prisma/build/index.js");
   run([cli, "migrate", "deploy"]);
   run([cli, "db", "seed"]);
-  run([vitestCli, "run", "--exclude", "dist/**", "--no-file-parallelism"]);
+  if (process.argv.includes("eval"))
+    run(["--import", "tsx", resolve(apiDirectory, "../../scripts/eval-intents.ts")]);
+  else run([vitestCli, "run", "--exclude", "dist/**", "--no-file-parallelism"]);
 } finally {
   await admin.$executeRawUnsafe('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');
   await admin.$disconnect();

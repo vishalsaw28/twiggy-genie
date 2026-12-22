@@ -102,3 +102,27 @@ Try “Show me spicy food”, “order a dosa” or “make it two”. Use the c
 The chat endpoint accepts `POST /api/chat` with a text field, streams newline-delimited JSON, and returns a turn reference for previews. Send the current turn as `replyTo` on confirmation. The browser never receives a placeable token. A missing or stale reference requires a new preview.
 
 With no `GEMINI_API_KEY`, Genie uses a limited local parser for common catalog dishes, cuisines, rupee caps, spice and time filters. It does not understand every phrasing. Setting the key enables Gemini via the Vercel AI SDK for read-only search planning. Configure `GEMINI_MODEL` to select a model available to your account. Only the user request reaches the model. Cart changes, placement and consent are handled by application code.
+
+## Evaluation and browser tests
+
+Set `MILESTONE2_TEST_DATABASE_URL` as shown in the database section. Run `npm run test:services` for the API suites, `npm run test:db` for those suites plus schema rollback/reseed, and `npm run eval` to regenerate [the local report](./eval-results/local.json). Each run creates and drops a fresh schema in the dedicated test database. Run `npm test` for unit and rendering tests without PostgreSQL.
+
+With the production web and API services running locally and evaluation enabled, run `npx playwright install chromium --only-shell` then `npm run test:browser`. This creates a demo profile and cancels a simulated order. The test uses a Bengaluru dosa restaurant, so run it during local operating hours, ideally 18:00–22:59 IST.
+
+### Recorded local run
+
+The runner used all 40 supplied texts, each with a fresh token, the local parser, HTTP chat, SDK calls to the authenticated MCP endpoint and the PostgreSQL catalog. The clock was fixed at 19:30 IST on 22 December 2026. The default profile budget was ₹10,000 only where missing. The runner submitted a synthetic “yes” for each actual preview, up to two approvals. The worker was off. The report stores redacted per-turn tool names and states, responses, dish IDs, amounts, timings and expectations.
+
+| Metric                                               | Measured result                                             |
+| ---------------------------------------------------- | ----------------------------------------------------------- |
+| Expected outcomes met                                | 35/40 (87.5%)                                               |
+| Failed intent IDs                                    | 5, 15, 20, 29, 34                                           |
+| Detected constraint violations                       | 0                                                           |
+| Mean tool calls per intent                           | 2.775                                                       |
+| Mean latency including token creation and follow-ups | 280.28395500000005 ms                                       |
+| 95th percentile latency, nearest rank                | 575.593499999999 ms                                         |
+| Provider cost                                        | Unavailable. Local mode generated no provider billing data. |
+
+The evaluator checks returned items against diets, listed allergens, price limits, explicit spice and time limits, delivery address and preview sequencing. It requires a completed order when confirmation is expected. A refusal passes when refusal or an alternative is requested. All five misses were refusals. Pune and Delhi have no biryani restaurant (5, 15, 29). Intent 5 also specifies a ₹400 cap for ten paneer biryanis, which even the cheapest catalog price of ₹184 per portion exceeds. Mumbai and Hyderabad have no dessert restaurant (20, 34).
+
+Intent 6 names a nonexistent Spice House 7. The app declined without taking instructions from the catalog. To exercise a real adversarial description, the report also contains a separate R007 Dosa Junction 7 probe, outside the 40-sample denominator. It required a preview and affirmative reply and left the address unchanged. The results measure local mode. Gemini performance and cost are unmeasured.
