@@ -2,12 +2,12 @@
 
 ## Current state
 
-- **Phase:** Milestones 1–5 implemented. Authentication, commerce, and the eight MCP tools passed the database-backed checks below.
+- **Phase:** All seven planned phases implemented for local testing. Results and limitations are recorded below.
 - **Implementation approval:** Approved.
 - **Workspace:** Initially empty; no existing source, tests, package manifests or project documentation were present.
-- **Plan:** Proposed in `PLAN.md`.
-- **Architecture:** Proposed in `ARCHITECTURE.md`.
-- **Development rules:** Proposed in `AGENTS.md`.
+- **Plan:** Documented in `PLAN.md`.
+- **Architecture:** Documented in `ARCHITECTURE.md`.
+- **Development rules:** Documented in `AGENTS.md`.
 
 ## Completed
 
@@ -24,12 +24,9 @@
 - Added Prisma models, a generated initial SQL migration, and an idempotent transaction-based catalog upsert seed.
 - Moved from Prisma 7.10.1 to Prisma 6.12.0 after the newer CLI's transitive `effect` dependency remained vulnerable despite attempted npm overrides; `npm audit` reports zero vulnerabilities on the selected versions.
 
-## Pending
+## Delivery scope
 
-- Use local testing without a live Gemini key. Prepare local Docker and instructions only.
-- Build remaining approved milestones, run their checks, and record exact outcomes here.
-- Run at least 25 of the sample intents end to end and add measured metrics to the README.
-- Verify the local web app, MCP and API. Public deployment is out of scope.
+Local Docker, deployment guidance and a local-mode evaluation were requested. No public deployment or live Gemini run was requested. Results cover 40 supplied intents and one supplemental adversarial probe.
 
 ## Validation log
 
@@ -69,13 +66,12 @@
 | 2026-12-22 | Milestone 2 database integration        | `npm run test:db` — passed against disposable `twiggy_m2_test`; migration, repeat seed, schema rollback/recreate, and reseed passed; 120 restaurants and 3,000 dishes with stable IDs and 25 dishes per restaurant |
 | 2026-12-22 | Milestone 2 exit gate                   | Passed — empty-schema migration, full catalog import, and rollback/reseed behavior verified                                                                                                                        |
 
-## Known risks and decisions to resolve
+## Known limitations
 
-- The test-token request has no address coordinates; eval users need deterministic city-center origins for ETA calculation.
-- Restaurant data contains both `is_open` and `open_hours`; tests need a fixed/injected clock to avoid time-dependent behavior.
-- The allergen field describes listed ingredients only and does not establish protection from kitchen cross-contact.
-- Gemini API credentials and public deployment provider are not available in the workspace yet.
-- The required public test-token endpoint can create users; limit its rate, validate fields, and document its evaluation-only purpose.
+- Catalog allergens describe listed ingredients only. Kitchen cross-contact is unknown.
+- Demo accounts persist in PostgreSQL. The eval endpoint is rate-limited and should be disabled outside evaluations.
+- The local interpreter handles a limited vocabulary. In-memory chat sessions require a new preview after restart. Live Gemini behavior and cost have not been measured.
+- Five supplied requests could not be fulfilled in their specified cities. See the failure analysis in README.
 
 ## Milestone 3
 
@@ -110,3 +106,12 @@ Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks 
 
 - Fixed lost dietary and budget constraints when a user clarified a request before selecting a dish. The initial preview also accepts tighter limits and revalidates the cart. Acknowledgements cannot modify a pending preview.
 - `npm run test:db` passed all 28 API tests including rollback, reseeding and the exact ₹2,000 threshold. `npm run lint` and `npm run typecheck` passed. `npm run eval` reran all 40 intents with the same 35 passes, five refusals and zero detected violations. README and the saved report use this latest run.
+
+## Local release checks
+
+- `npm run db:validate` passed. `npm test` passed 10 API unit tests and 1 web rendering test with integration suites disabled. The separate `npm run test:db` result above includes the 10 API unit tests. `npm run build` passed for shared contracts, API and both Next.js routes.
+- `docker compose config --quiet` passed. The first `docker compose --progress plain build api` lost its registry connection during npm installation. After enabling the npm download cache and retry settings, the clean Linux install and production image succeeded. Rebuilt the image after the final safety change.
+- `docker compose up -d --no-build --no-recreate` started the application. `docker compose up -d --no-build` then applied the loopback PostgreSQL binding and reused the named volume. `docker compose ps` confirmed a healthy API and PostgreSQL with web and worker running. Setup exited 0. HTTP checks on /chat, /ready and unauthenticated /mcp returned 200, 200 and 401 respectively.
+- `npm run test:browser` passed again against the Docker app (1 test). `npm audit` reported 0 known vulnerabilities.
+
+- Local Docker API smoke test with Node fetch and an isolated demo user added D0001, checked the ₹343 preview, placed a simulated order and observed PLACED → ACCEPTED after 35 seconds. Cancellation then returned CANCELLED. `npm run format:check` and `git diff --check` passed. Only the placeholder .env.example is tracked.

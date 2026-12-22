@@ -1,3 +1,17 @@
+x-image: &image
+  image: twiggy-genie:local
+  build:
+    context: .
+    args:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+
+x-api-config: &api-config
+  DATABASE_URL: postgresql://twiggy:twiggy_dev_only@postgres:5432/twiggy?schema=public
+  JWT_SECRET: ${JWT_SECRET:-}
+  NODE_ENV: production
+  WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+  TRAVEL_SPEED_KMH: ${TRAVEL_SPEED_KMH:-20}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -6,7 +20,7 @@ services:
       POSTGRES_USER: twiggy
       POSTGRES_PASSWORD: twiggy_dev_only
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -14,6 +28,49 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-
+  setup:
+    <<: *image
+    environment: *api-config
+    command: ["sh", "-c", "npm run db:migrate && npm run db:seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    <<: *image
+    environment:
+      <<: *api-config
+      API_PORT: 4000
+      EVAL_TOKEN_ENDPOINT_ENABLED: ${EVAL_TOKEN_ENDPOINT_ENABLED:-false}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports: ["127.0.0.1:4000:4000"]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/ready').then(r=>process.exit(r.ok?0:1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+  worker:
+    <<: *image
+    environment: *api-config
+    command: ["npm", "run", "worker", "-w", "@twiggy/api"]
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+  web:
+    <<: *image
+    command: ["npm", "start", "-w", "@twiggy/web"]
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api:
+        condition: service_healthy
 volumes:
   postgres_data:

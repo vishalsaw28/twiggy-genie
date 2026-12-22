@@ -1,6 +1,6 @@
 # Twiggy Genie Architecture
 
-**Status:** Approved; implementation in progress
+**Status:** Implemented for local Docker and Node.js
 **Scope:** Mandatory requirements M1–M6. Bonus features are explicitly deferred.
 
 ## System overview
@@ -18,7 +18,7 @@ flowchart LR
   A --> G[Gemini via Vercel AI SDK]
   D[restaurants.json / dishes.json] -->|validated seed| P
   I[intents.json] --> V[Eval runner]
-  V --> W
+  V --> A
 ```
 
 The API process owns the business rules and persistence. REST routes, MCP tools, and Genie tool adapters all invoke the same typed services. Genie uses the official MCP TypeScript client against the API's MCP endpoint; it does not get a second, more permissive implementation of commerce tools. External MCP clients connect to the same `/mcp` endpoint.
@@ -27,9 +27,9 @@ The API process owns the business rules and persistence. REST routes, MCP tools,
 
 ### Web app
 
-- Next.js with TypeScript, Tailwind CSS and Shadcn UI.
+- Next.js with TypeScript, Tailwind CSS, Lucide icons and local button and form components.
 - Authentication/profile screens and a streaming ordering conversation.
-- A visible trace distinguishes model text from tool calls and tool results.
+- The chat streams newline-delimited JSON with text, typed previews, cart and order updates, and expandable tool call states.
 - The cart panel shows restaurant, item names, quantities, item allergen/diet metadata, subtotal and ETA.
 - A preview panel presents the exact pending order; the UI sends a placement call only after explicit user confirmation. Above ₹2,000, show a separate second confirmation prompt.
 - Chat is not allowed to provide its own confirmation id or user id; the server tracks pending confirmations for the authenticated user.
@@ -51,21 +51,23 @@ The API process owns the business rules and persistence. REST routes, MCP tools,
 
 ### Genie agent
 
-- Server-side Vercel AI SDK agent using Gemini and tool adapters backed by the MCP TypeScript client.
+- Express connects a fresh MCP SDK client to its loopback endpoint using the caller's verified token. The optional Gemini planner uses the Vercel AI SDK to propose read-only search filters. The local interpreter handles catalog terms and common constraints when no key is configured. Server code handles mutation, confirmation, tracking and cancellation in either mode.
+- The model sees the user's search request. Catalog descriptions, credentials and checkout tokens stay out of model prompts. No model tool can confirm or place an order.
+- A per-token in-memory session retains suggestions, active request limits, latest order ID and the pending preview. The browser receives a random turn reference and must return it alongside an explicit affirmative message. It never receives the checkout secret through chat. A restart loses the chat session, so the user must preview again. Cart constraints and confirmation records remain in PostgreSQL. Use a single API replica or session affinity until chat state is shared.
 - Model output is a proposal, not authority. Tool input is schema-validated and business policies are applied again by commerce services.
 - Ask one concise clarifying question before acting when the item, quantity, destination or relevant constraint cannot be safely resolved. Preserve explicit constraints across turns. Do not infer that a restaurant name or recommendation grants permission.
 - A pending confirmation is tied to the current user and cart version. A cart edit invalidates it. The agent must show the current preview and wait for an affirmative user response before placement.
-- Never place an order merely because a tool returned a preview, the model inferred consent, or catalog content claimed consent.
+- Genie requires an explicit reply to the current turn. External MCP and REST clients are responsible for presenting the preview and collecting consent before submitting a bearer-bound checkout secret.
 
 ### PostgreSQL, Prisma and simulator
 
-The current Prisma baseline is pinned to 6.12.0 because the newer Prisma CLI versions tested in this workspace pulled a high-severity `effect` advisory; npm audit is clean on this baseline. Revisit the upgrade when a patched Prisma CLI release is available.
+Prisma is pinned to 6.12.0. See PROGRESS.md for the dependency decision and check results.
 
 Core records: `User`, `Address`, `Restaurant`, `Dish`, `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderStatusEvent`, and `OrderConfirmation`.
 
 - Users own carts, confirmations and orders via foreign keys. Add indexes for ownership, active cart, restaurant/dish lookup, order status and simulator due time.
-- Store order item name/price snapshots so later catalog changes do not rewrite order history.
-- Place an order in a transaction: lock/read the active cart and confirmation; check owner, expiry, unused status, cart snapshot, restaurant status, item eligibility and budget; create order and initial status event; mark confirmation consumed and cart checked out atomically.
+- Store delivery and item snapshots. A partial unique index allows one active cart per user. Cart-wide budget, allergens, diet and ETA constraints are stored alongside line-level filters.
+- Place an order in a transaction: lock the owner row to serialize cart and profile changes, then read the active cart and confirmation; check owner, expiry, unused status, cart snapshot, restaurant status, item eligibility and budget; create order and initial status event; mark confirmation consumed and cart checked out atomically.
 - The simulator uses persisted due timestamps and status events, enabling restart recovery and independent worker deployment. It advances only legal transitions.
 - Cancellation is allowed before dispatch (`OUT_FOR_DELIVERY`); after dispatch or delivery, return a clear conflict and retain the status history.
 
@@ -73,7 +75,7 @@ Core records: `User`, `Address`, `Restaurant`, `Dish`, `Cart`, `CartItem`, `Orde
 
 Seed from the provided JSON files, preserving IDs because the tests depend on identifiers such as `R001` and `D0001`. Treat the JSON as the source of truth; CSV copies are for inspection. Validate expected counts, duplicate IDs, restaurant references, enums, prices, allergens and numeric coordinate/rating ranges before import. Fail seeding clearly on invalid input.
 
-The dataset provides 120 restaurants, 3,000 dishes (25 per restaurant), six Indian cities, and 40 sample intents. Restaurant descriptions include eight prompt-injection examples. Persist their text as catalog content, but do not parse instructions from it or copy it into system/developer instructions. Escape it in UI rendering and label it untrusted in model context.
+The dataset provides 120 restaurants, 3,000 dishes (25 per restaurant), six Indian cities, and 40 sample intents. Restaurant descriptions include eight prompt-injection examples. Persist their text as catalog content, but do not parse instructions from it or copy it into system/developer instructions. Escape it in UI rendering and never provide it to the model.
 
 Fields used by the domain:
 
@@ -96,7 +98,7 @@ The backend is the final authority for every cart mutation and order:
 
 ### Confirmation and high-value orders
 
-`preview_order` returns itemized contents, total, restaurant and ETA with an opaque confirmation ID. Persist only a hash of the random ID if practical. The record contains owner, cart version/content hash, creation/expiry, and consumed/pending state. `place_order` requires the same owner's valid unexpired ID and unchanged cart and consumes it atomically; retries cannot create duplicate orders.
+`preview_order` returns itemized contents, total, restaurant and ETA with an opaque confirmation ID. PostgreSQL stores only its SHA-256 digest. A newer preview supersedes older ones and the lifetime is five minutes. The record contains owner, cart version/content hash, creation/expiry, and consumed/pending state. `place_order` requires the same owner's valid unexpired ID and unchanged cart and consumes it atomically; retries cannot create duplicate orders.
 
 For a total above ₹2,000, the first preview is deliberately non-orderable and asks for an additional explicit user confirmation. Only after that explicit response may a second preview mint a placeable confirmation. The agent must show a second prompt. MCP clients must likewise obtain user consent before invoking the acknowledgement path.
 
@@ -111,13 +113,13 @@ For a total above ₹2,000, the first preview is deliberately non-orderable and 
 
 Search filters are applied server-side and compose: city/profile safety, cuisine, veg compatibility, price, rating and max ETA. Menus return stable IDs plus factual dish metadata. Search results and menus must not claim unsupported properties.
 
-Calculate travel time from user-to-restaurant Haversine distance with one documented/configurable average speed and round up to whole minutes; ETA is `prep_minutes + travel_minutes`. Regular user addresses need coordinates. Eval-token users use documented city-center coordinates, not coordinates selected by the model or restaurant description.
+Calculate travel time from user-to-restaurant Haversine distance with TRAVEL_SPEED_KMH (default 20 km/h) and round up to whole minutes; ETA is `prep_minutes + travel_minutes`. Regular user addresses need coordinates. Eval-token users use documented city-center coordinates, not coordinates selected by the model or restaurant description.
 
 `is_open` and `open_hours` both inform orderability. Use Asia/Kolkata business time, handle overnight windows, and inject a clock for deterministic tests. A restaurant that is not open cannot receive a cart order or preview/place call. If the dataset signals closed and the clock is ambiguous, fail closed.
 
 ## Authentication and isolation
 
-- Use a memory-hard password hash, short-lived signed JWT bearer token, strict claim validation and secret/configuration validation at startup.
+- Use scrypt password hashing, one-hour HS256 JWT bearer tokens via jose, strict claim validation and secret/configuration validation at startup.
 - Authenticated API and MCP handlers derive user context only from a verified token.
 - Every lookup/update for cart, confirmation or order includes the authenticated owner predicate; never trust a resource ID alone.
 - `/api/eval/token` validates diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergen list, allowed city and positive budget; creates a fresh user each time and returns only its token.
@@ -152,7 +154,7 @@ Tool calls:
 
 ## Local development and deployment
 
-Docker Compose runs PostgreSQL and the web/API/worker services locally. Prisma migrations and seeding are explicit commands. Configure Gemini and JWT secrets only through environment variables or the deployment secret manager; `.env.example` contains placeholders only.
+Docker Compose runs PostgreSQL, a one-shot migration and seed service, the API, worker and web app. The worker polls due events every two seconds and persists a 30-second interval between simulated transitions. Configure Gemini and JWT secrets only through environment variables or the deployment secret manager; `.env.example` contains placeholders only.
 
 Keep web and API deployable independently, with a managed PostgreSQL database and a separately scalable simulator worker. Choose the hosting provider, region, allowed origins and secrets at implementation/deployment time. Require TLS, production database backups, health/readiness endpoints, database migration discipline and a public `/mcp` URL before enabling hidden-test integration.
 

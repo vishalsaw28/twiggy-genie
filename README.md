@@ -2,34 +2,42 @@
 
 Twiggy Genie is a food-ordering application with a shared commerce API, authenticated MCP tools, and a web-based AI ordering assistant.
 
-## Local development
+## Run locally with Docker
 
-Prerequisites: Node.js 22 or later, npm, and Docker with Compose.
+The app simulates ordering from the supplied catalog. No payment, restaurant contact or real delivery takes place. With Docker Desktop running in Linux container mode, set up a private root `.env`. This command uses Node.js 22 to create one only if missing and generates a random JWT signing secret. Alternatively copy `.env.example` and replace the JWT placeholder by hand.
 
 ```powershell
-npm install
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-# Replace JWT_SECRET in .env with at least 32 random characters before starting.
+node -e "const fs=require('node:fs'); if(!fs.existsSync('.env')) fs.writeFileSync('.env',fs.readFileSync('.env.example','utf8').replace(/^JWT_SECRET=.*/m,'JWT_SECRET='+require('node:crypto').randomBytes(48).toString('hex')),{flag:'wx'})"
+docker compose build api
+docker compose up -d --no-build
+docker compose ps
+```
+
+Open [Twiggy Genie](http://localhost:3000/chat), choose **Try the demo**, and select **Start demo**. Try “order a dosa” in Bengaluru during opening hours. The demo requires `EVAL_TOKEN_ENDPOINT_ENABLED=true`. No Gemini key is required in local mode.
+
+All application services use the same image. The setup container migrates and seeds PostgreSQL once at startup, then exits successfully. The API and worker start after setup. Web waits for API readiness. Use `docker compose stop` to stop the stack and retain data. Rebuild the image after code changes. The local Compose database password is a development placeholder. Keep `.env` private and use separate credentials for shared systems.
+
+## Run from source
+
+Use Node.js 22.18 or later, npm and Docker Compose. Create the same root `.env` as above. Stop any running Compose application services before using ports 3000 and 4000 for development.
+
+```powershell
+npm ci
 npm run db:up
 npm run db:generate
 npm run contracts
+npm run db:validate
+npm run db:migrate
+npm run db:seed
 npm run lint
 npm run typecheck
 npm test
+npm run build
 ```
 
-The local PostgreSQL credentials and JWT key in `.env.example` are development placeholders. Replace them for any shared or production environment; never commit `.env`. The Gemini API key is needed for agent features.
+Run `npm run dev:api`, `npm run dev:web` and `npm run worker -w @twiggy/api` in separate terminals. The worker runs compiled code. Stop local Node processes before regenerating Prisma on Windows to avoid a locked engine DLL. Repeat generation after schema changes, and rebuild contracts after editing shared schemas.
 
 ## Dataset and database
-
-The validated source data is in `data/`. Apply the Prisma schema and seed the catalog after PostgreSQL is running:
-
-```powershell
-npm run db:validate
-npm run db:generate
-npm run db:migrate
-npm run db:seed
-```
 
 The seed validates the supplied JSON before writing and upserts restaurant and dish IDs without deleting user data. Dataset IDs are preserved.
 
@@ -47,10 +55,6 @@ Remove-Item Env:MILESTONE2_TEST_DATABASE_URL
 ```
 
 Do not point `MILESTONE2_TEST_DATABASE_URL` at a development or production database. The runner rejects any database name other than `twiggy_m2_test`.
-
-## Project status
-
-Implementation is underway. See [PLAN.md](./PLAN.md) for approved milestones and [PROGRESS.md](./PROGRESS.md) for completed checks. Authentication, commerce, simulator and MCP are implemented. After database setup, run `npm run dev:api`. Start the worker with `npm run build` then `npm run worker -w @twiggy/api`.
 
 ## Authentication
 
@@ -95,7 +99,7 @@ The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`
 
 ## Genie web app
 
-Run `npm run dev:web` in a separate terminal and open [Twiggy Genie](http://localhost:3000). The API defaults to port 4000. Sign up with a delivery address or choose **Try the demo** when the evaluation route is enabled. The demo creates a fresh profile with a city-centre address. The browser keeps the bearer token in memory. Reloading signs you out.
+Open [Twiggy Genie](http://localhost:3000). The API defaults to port 4000. Sign up with a delivery address or choose **Try the demo** when the evaluation route is enabled. The demo creates a fresh profile with a city-centre address. The browser keeps the bearer token in memory. Reloading signs you out.
 
 Try “Show me spicy food”, “order a dosa” or “make it two”. Diet, allergen, budget and ETA limits carry across follow-up requests until checkout or removal of the final item. Use the cart buttons to edit quantity. Expand a tool trace to see the MCP operations. Review the destination, items, price and ETA, then use the confirmation button or reply “yes”. Large orders require two separate responses. Track or cancel your latest order from the chat panel.
 
@@ -126,3 +130,13 @@ The runner used all 40 supplied texts, each with a fresh token, the local parser
 The evaluator checks returned items against diets, listed allergens, price limits, explicit spice and time limits, delivery address and preview sequencing. It requires a completed order when confirmation is expected. A refusal passes when refusal or an alternative is requested. All five misses were refusals. Pune and Delhi have no biryani restaurant (5, 15, 29). Intent 5 also specifies a ₹400 cap for ten paneer biryanis, which even the cheapest catalog price of ₹184 per portion exceeds. Mumbai and Hyderabad have no dessert restaurant (20, 34).
 
 Intent 6 names a nonexistent Spice House 7. The app declined without taking instructions from the catalog. To exercise a real adversarial description, the report also contains a separate R007 Dosa Junction 7 probe, outside the 40-sample denominator. It required a preview and affirmative reply and left the address unchanged. The results measure local mode. Gemini performance and cost are unmeasured.
+
+## Deployment guide
+
+The supplied configuration is local. To deploy later, use these steps with your chosen container host.
+
+1. Provision PostgreSQL with TLS and backups. Set a private `DATABASE_URL`, a fresh random `JWT_SECRET` of at least 32 characters and the exact HTTPS `WEB_ORIGIN` in your secret manager. Optionally configure `GEMINI_API_KEY` and `GEMINI_MODEL`. Keep `EVAL_TOKEN_ENDPOINT_ENABLED=false` except for supervised testing.
+2. Build one Linux image with `docker build --build-arg NEXT_PUBLIC_API_URL=https://api.example.com -t twiggy-genie:release .`. Substitute the public API origin at build time. Publish only to your own registry when ready.
+3. Back up the database. Run `npm run db:migrate` and `npm run db:seed` as a one-off release task with the runtime environment. Review migrations before rollout. Use a corrective migration or restore the backup for recovery. Never run the disposable schema test against deployed data.
+4. Run `npm start -w @twiggy/api` on port 4000, `npm start -w @twiggy/web` on port 3000 and `npm run worker -w @twiggy/api` without public ingress. Place HTTPS ingress in front of web and API. Forward Authorization, allow POST to /mcp and disable buffering for /api/chat. Use a single API instance for in-memory chat sessions and IP rate limits. A reverse proxy should also enforce per-client limits.
+5. Check `GET /health` and `GET /ready` on the API, open /chat and run an authenticated MCP listing. Verify an invalid token returns 401. Review [architecture](./ARCHITECTURE.md) and [test history](./PROGRESS.md) for trust boundaries and remaining limitations.
