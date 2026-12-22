@@ -2,7 +2,7 @@
 
 ## Current state
 
-- **Phase:** Milestone 2 complete — migration, catalog seed, rollback/reseed integration gate, type check and quality checks passed.
+- **Phase:** Milestones 1–5 implemented. Authentication, commerce, and the eight MCP tools passed the database-backed checks below.
 - **Implementation approval:** Approved.
 - **Workspace:** Initially empty; no existing source, tests, package manifests or project documentation were present.
 - **Plan:** Proposed in `PLAN.md`.
@@ -26,11 +26,10 @@
 
 ## Pending
 
-- Confirm Gemini credential configuration and eventual hosting provider/region.
-- No Milestone 2 exit-gate work remains.
+- Use local testing without a live Gemini key. Prepare local Docker and instructions only.
 - Build remaining approved milestones, run their checks, and record exact outcomes here.
 - Run at least 25 of the sample intents end to end and add measured metrics to the README.
-- Deploy and verify the public API, MCP endpoint and Genie web app.
+- Verify the local web app, MCP and API. Public deployment is out of scope.
 
 ## Validation log
 
@@ -77,3 +76,19 @@
 - The allergen field describes listed ingredients only and does not establish protection from kitchen cross-contact.
 - Gemini API credentials and public deployment provider are not available in the workspace yet.
 - The required public test-token endpoint can create users; limit its rate, validate fields, and document its evaluation-only purpose.
+
+## Milestone 3
+
+Authentication, profile validation, JWT expiry, isolation and rate limits passed against PostgreSQL. 12 tests passed, 1 skipped. Fixed the Prisma partial-update type mismatch, excluded compiled tests and ran generation before database tests to avoid a Windows DLL lock.
+
+Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks used `$env:MILESTONE2_TEST_DATABASE_URL` set to the documented disposable database, then `npm run test:services`. This excludes only the separate migration rollback suite.
+
+## Milestone 4
+
+20 passed, 1 skipped. Verified filtering, overnight hours, cart constraints, simultaneous adds and checkout, stale or foreign previews, high-value acknowledgement, cancellation and worker races. Added a Prisma migration for durable restrictions, delivery snapshots and uniqueness.
+
+Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks used `$env:MILESTONE2_TEST_DATABASE_URL` set to the documented disposable database, then `npm run test:services`. This excludes only the separate migration rollback suite.
+
+## Milestone 5
+
+`npm run test:services` passed 22 tests, with the rollback suite skipped. A real SDK client connected over HTTP, listed and called all eight tools and verified bearer, ownership, policy and confirmation failures. `npm run lint`, `npm run typecheck -w @twiggy/api` and `npm run build` passed after correcting the optional stateless transport setting and the SDK schema types.

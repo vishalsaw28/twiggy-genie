@@ -117,6 +117,7 @@ model Cart {
   userId       String
   restaurantId String
   status       CartStatus    @default(ACTIVE)
+  restrictions Json @default("{}")
   version      Int           @default(0)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
@@ -135,6 +136,7 @@ model CartItem {
   dishId    String
   dishName  String
   unitPrice Int
+  filters Json @default("{}")
   quantity  Int
   cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
   dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
@@ -150,6 +152,7 @@ model Order {
   userId       String
   restaurantId String
   status       OrderStatus       @default(PLACED)
+  deliveryAddress Json?
   subtotal     Int
   user         User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   restaurant   Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Restrict)

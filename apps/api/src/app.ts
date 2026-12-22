@@ -1,0 +1,43 @@
+import { catalogRoutes } from "./catalog/catalogRoutes.js";
+import { orderRoutes } from "./orders/orderRoutes.js";
+import { authenticate } from "./auth/authMiddleware.js";
+import { mcpEndpoint } from "./mcp/mcpServer.js";
+import express from "express";
+import { authRoutes } from "./auth/authRoutes.js";
+import { handleError, type Context } from "./http.js";
+export function createApp(ctx: Context) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use((req, res, next) => {
+    res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    const origin = req.get("origin");
+    if (origin && origin !== ctx.env.WEB_ORIGIN) {
+      res.status(403).json({ code: "ORIGIN", error: "Origin denied." });
+      return;
+    }
+    if (origin)
+      res.vary("Origin").set({
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Headers": "Authorization,Content-Type,MCP-Protocol-Version",
+        "Access-Control-Allow-Methods": "GET,POST,PATCH,OPTIONS",
+      });
+    if (req.method === "OPTIONS") {
+      res.sendStatus(204);
+      return;
+    }
+    next();
+  });
+  app.use(express.json({ limit: "32kb" }));
+  app.get("/health", (_req, res) => {
+    res.json({ ok: true });
+  });
+  app.get("/ready", async (_req, res) => {
+    await ctx.db.$queryRaw`SELECT 1`;
+    res.json({ ok: true });
+  });
+  app.use("/api", authRoutes(ctx));
+  app.all("/mcp", authenticate(ctx), mcpEndpoint(ctx));
+  app.use("/api", authenticate(ctx), catalogRoutes(ctx), orderRoutes(ctx));
+  app.use(handleError);
+  return app;
+}

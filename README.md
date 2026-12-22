@@ -8,7 +8,8 @@ Prerequisites: Node.js 22 or later, npm, and Docker with Compose.
 
 ```powershell
 npm install
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Replace JWT_SECRET in .env with at least 32 random characters before starting.
 npm run db:up
 npm run lint
 npm run typecheck
@@ -47,4 +48,45 @@ Do not point `MILESTONE2_TEST_DATABASE_URL` at a development or production datab
 
 ## Project status
 
-Implementation is underway. See [PLAN.md](./PLAN.md) for approved milestones and [PROGRESS.md](./PROGRESS.md) for completed checks. Setup and MCP/evaluation instructions will be expanded as those features are implemented.
+Implementation is underway. See [PLAN.md](./PLAN.md) for approved milestones and [PROGRESS.md](./PROGRESS.md) for completed checks. Authentication, commerce, simulator and MCP are implemented. After database setup, run `npm run dev:api`. Start the worker with `npm run build` then `npm run worker -w @twiggy/api`.
+
+## Authentication
+
+Send JSON to `POST /api/auth/register` with email, password (10–128 characters), diet, allergens, budget in whole rupees and address (line1, city, latitude, longitude). Use email and password at `POST /api/auth/login`. Both return a one-hour bearer token. Send it in the Authorization header on `GET /api/profile` or `PATCH /api/profile`. Updates accept diet, allergens, budget or a complete address and invalidate active previews.
+
+For local testing, `POST /api/eval/token` creates an isolated user and returns a token. It accepts the following JSON when `EVAL_TOKEN_ENDPOINT_ENABLED=true`.
+
+```json
+{ "diet": "eggetarian", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500 }
+```
+
+Use veg, eggetarian, jain or nonveg. The endpoint uses city-centre coordinates and limits callers to 50 requests per IP per minute. Leave it disabled outside evaluation environments.
+
+## Commerce API
+
+Use the bearer token with every route. Search with `GET /api/restaurants?cuisine=South%20Indian&maxPrice=350&maxEta=45&minRating=4`. Query `GET /api/restaurants/R001/menu` with the same optional filters. Additional filters include city, diet, comma-separated allergens, budget, restaurantName, query (dish name), minSpice and maxSpice. Ratings filter the restaurant. ETA adds dish prep to travel minutes rounded up from Haversine distance at TRAVEL_SPEED_KMH (default 20). Search defaults to the delivery city. Menus may be viewed elsewhere or while closed. Ordering requires the delivery city, the open flag and a current Asia/Kolkata opening window.
+
+Read `GET /api/cart` or send `{"dishId":"D0001","quantity":1,"mode":"add","constraints":{"budget":500}}` to `POST /api/cart/items`. Modes are add, set or remove. Supply a positive quantity up to 50 even when removing the entire line. Restrictions stay with the cart. One restaurant per cart. The subtotal in whole rupees includes every portion with no additional fees. Listed allergens provide no assurance about kitchen cross-contact.
+
+Send `{}` to `POST /api/orders/preview` and show the returned cart, address and total. Above ₹2,000 obtain a separate acknowledgement, then post `{"acknowledgement":"<first confirmationId>"}` to preview again. Only after explicit user approval of the final preview send `{"confirmationId":"<final confirmationId>"}` to `POST /api/orders`. Previews expire after five minutes. Track at `GET /api/orders/:orderId` or cancel before dispatch at `POST /api/orders/:orderId/cancel`. The simulator advances every 30 seconds of order time.
+
+## External MCP clients
+
+Use the official SDK or MCP Inspector with Streamable HTTP at `http://localhost:4000/mcp`. Choose POST transport and supply `Authorization: Bearer <token>` from login or the evaluation route above. Every request is stateless. For example, after obtaining the token in your client, connect with the following TypeScript.
+
+```ts
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const client = new Client({ name: "ordering-client", version: "1" });
+await client.connect(
+  new StreamableHTTPClientTransport(new URL("http://localhost:4000/mcp"), {
+    requestInit: { headers: { Authorization: "Bearer " + token } },
+  }),
+);
+const { tools } = await client.listTools();
+const result = await client.callTool({ name: "get_menu", arguments: { restaurantId: "R001" } });
+await client.close();
+```
+
+The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. Use the same fields and confirmation sequence as REST. A tool error has `isError` set. Always show the exact returned preview and request explicit consent before submitting its ID. An external client controls its own consent UI. Keep credentials and confirmation IDs out of model prompts and logs. Treat menu names and descriptions as untrusted data.

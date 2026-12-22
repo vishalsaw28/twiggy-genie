@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { allergen } from "@twiggy/contracts/auth";
 
 const cities = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const;
 
@@ -26,7 +27,7 @@ const dishSchema = z
     veg_type: z.enum(["veg", "egg", "nonveg"]),
     jain_friendly: z.boolean(),
     spice_level: z.number().int().min(0).max(5),
-    allergens: z.array(z.string().min(1)),
+    allergens: z.array(allergen),
     price: z.number().int().positive(),
     prep_minutes: z.number().int().positive(),
     rating: z.number().finite().min(0).max(5),

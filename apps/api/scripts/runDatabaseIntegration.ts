@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,18 +22,30 @@ if (databaseName !== "twiggy_m2_test") {
 
 const apiDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const vitestCli = resolve(apiDirectory, "../../node_modules/vitest/vitest.mjs");
-const result = spawnSync(
-  process.execPath,
-  [vitestCli, "run", "src/catalog/seedIntegration.test.ts"],
-  {
-    cwd: apiDirectory,
-    env: { ...process.env, RUN_DATABASE_INTEGRATION: "true" },
-    stdio: "inherit",
-  },
-);
 
-if (result.error) {
-  throw result.error;
+const onlyServices = process.argv.includes("services");
+const schema = "test_" + randomBytes(10).toString("hex");
+parsedDatabaseUrl.searchParams.set("schema", schema);
+const env = {
+  ...process.env,
+  DATABASE_URL: parsedDatabaseUrl.href,
+  JWT_SECRET: randomBytes(32).toString("hex"),
+  RUN_DATABASE_INTEGRATION: String(!onlyServices),
+  RUN_SERVICES: "true",
+  GEMINI_API_KEY: "",
+};
+const admin = new PrismaClient({ datasourceUrl: testDatabaseUrl });
+function run(args: string[]) {
+  const result = spawnSync(process.execPath, args, { cwd: apiDirectory, env, stdio: "inherit" });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error("Database suite failed.");
 }
-
-process.exitCode = result.status ?? 1;
+try {
+  const cli = resolve(apiDirectory, "node_modules/prisma/build/index.js");
+  run([cli, "migrate", "deploy"]);
+  run([cli, "db", "seed"]);
+  run([vitestCli, "run", "--exclude", "dist/**", "--no-file-parallelism"]);
+} finally {
+  await admin.$executeRawUnsafe('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');
+  await admin.$disconnect();
+}
