@@ -9,10 +9,14 @@ type Tx = Prisma.TransactionClient;
 
 export function withOwner<T>(ctx: Context, userId: string, fn: (db: Tx) => Promise<T>) {
   // Serialize cart creation, edits, profile changes and checkout even before the first cart exists.
-  return ctx.db.$transaction(async (db) => {
-    await db.$queryRaw`SELECT "id" FROM "User" WHERE "id"=${userId} FOR UPDATE`;
-    return fn(db);
-  });
+  return ctx.db.$transaction(
+    async (db) => {
+      await db.$queryRaw`SELECT "id" FROM "User" WHERE "id"=${userId} FOR UPDATE`;
+      return fn(db);
+    },
+    // A second connection through localhost may take over two seconds before acquiring any lock.
+    { maxWait: 5_000 },
+  );
 }
 
 export async function current(db: Tx, ctx: Context, userId: string, validate: boolean) {

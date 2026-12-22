@@ -49,12 +49,14 @@ Create the dedicated test database once, then provide its URL when running the t
 
 ```powershell
 docker compose exec postgres psql -U twiggy -d postgres -c "CREATE DATABASE twiggy_m2_test;"
-$env:MILESTONE2_TEST_DATABASE_URL = "postgresql://twiggy:twiggy_dev_only@localhost:5432/twiggy_m2_test"
+$env:MILESTONE2_TEST_DATABASE_URL = "postgresql://twiggy:twiggy_dev_only@127.0.0.1:5432/twiggy_m2_test"
 npm run test:db
 Remove-Item Env:MILESTONE2_TEST_DATABASE_URL
 ```
 
 Do not point `MILESTONE2_TEST_DATABASE_URL` at a development or production database. The runner rejects any database name other than `twiggy_m2_test`.
+
+Compose publishes PostgreSQL on IPv4 loopback. For Node processes on the host, use `127.0.0.1` in both database URLs. On this Windows setup, connecting through `localhost` took over two seconds. Cart and checkout operations now allow up to five seconds to acquire a database connection before the transaction starts.
 
 ## Authentication
 
@@ -101,17 +103,25 @@ The eight tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`
 
 Open [Twiggy Genie](http://localhost:3000). The API defaults to port 4000. Sign up with a delivery address or choose **Try the demo** when the evaluation route is enabled. The demo creates a fresh profile with a city-centre address. The browser keeps the bearer token in memory. Reloading signs you out.
 
-Try “Show me spicy food”, “order a dosa” or “make it two”. Diet, allergen, budget and ETA limits carry across follow-up requests until checkout or removal of the final item. Use the cart buttons to edit quantity. Expand a tool trace to see the MCP operations. Review the destination, items, price and ETA, then use the confirmation button or reply “yes”. Large orders require two separate responses. Track or cancel your latest order from the chat panel.
+Try “Show me spicy food”, “order a dosa” or “make it two”. Diet, allergen, budget and ETA limits carry across follow-up requests until checkout or removal of the final item. If a biryani or dessert is unavailable, Genie can offer other dishes within your limits. It displays the requested quantity and total for each option. Choose **Add** on a specific alternative to preview it. An affirmative reply alone cannot choose a substitute. Use the cart buttons to edit quantity. Expand a tool trace to see the MCP operations. Review the destination, items, price and ETA, then use the confirmation button or reply “yes”. Large orders require two separate responses. Track or cancel your latest order from the chat panel.
 
-The chat endpoint accepts `POST /api/chat` with a text field, streams newline-delimited JSON, and returns a turn reference for previews. Send the current turn as `replyTo` on confirmation. The browser never receives a placeable token. A missing or stale reference requires a new preview.
+The chat endpoint accepts `POST /api/chat` with a text field, streams newline-delimited JSON, and returns a turn reference for previews. Send the current turn as `replyTo` on confirmation. The browser never receives a placeable token. A missing or stale reference requires a new preview. Each choice includes the requested `quantity` and unit `price`. For an `alternatives` result, send `add Dxxxx` with an ID from the latest choices to select a substitute. The final `result` event reports the mode, outcome, model status and nullable input and output token counts.
 
-With no `GEMINI_API_KEY`, Genie uses a limited local parser for common catalog dishes, cuisines, rupee caps, spice and time filters. It does not understand every phrasing. Setting the key enables Gemini via the Vercel AI SDK for read-only search planning. Configure `GEMINI_MODEL` to select a model available to your account. Only the user request reaches the model. Cart changes, placement and consent are handled by application code.
+With no `GEMINI_API_KEY`, Genie uses a limited local parser for common catalog dishes, cuisines, rupee caps, spice and time filters. It does not understand every phrasing. Setting the key enables Gemini via the Vercel AI SDK for read-only search planning. `GEMINI_MODEL` defaults to [gemini-3.5-flash-lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite). Only the user’s search request reaches the model. The server validates one search proposal, enforces restrictions and handles cart changes, placement and consent. A provider failure returns an error without silently switching modes.
 
 ## Evaluation and browser tests
 
 Set `MILESTONE2_TEST_DATABASE_URL` as shown in the database section. Run `npm run test:services` for the API suites, `npm run test:db` for those suites plus schema rollback/reseed, and `npm run eval` to regenerate [the local report](./eval-results/local.json). Each run creates and drops a fresh schema in the dedicated test database. Run `npm test` for unit and rendering tests without PostgreSQL.
 
-With the production web and API services running locally and evaluation enabled, run `npx playwright install chromium --only-shell` then `npm run test:browser`. This creates a demo profile and cancels a simulated order. The test uses a Bengaluru dosa restaurant, so run it during local operating hours, ideally 18:00–22:59 IST.
+Install the browser once with `npx playwright install chromium --only-shell`. For repeatable browser tests, keep the test database URL set, run `npm run build` with the default local API URL, then run `npm run test:browser:db`. Playwright starts the production web build on port 3300 and an isolated API on port 4300. It uses the fixed evaluation clock and local parser. The two tests cover selecting a substitute for two, changing quantities, acknowledging a high total, placing the order and cancelling it.
+
+To exercise an already running local stack on ports 3000 and 4000, use `npm run test:browser` with evaluation enabled and the local parser. This creates demo accounts in that stack. Run during restaurant hours, ideally 18:00–22:59 IST.
+
+### Optional Gemini evaluation
+
+`npm run eval` always uses the local parser. For a live run, set `GEMINI_API_KEY` in the ignored root `.env` or the process environment, keep `MILESTONE2_TEST_DATABASE_URL` set, and run `npm run eval:gemini`. This sends supplied search requests to Google and may incur charges. A blank key stops the run before database setup. Authentication, quota or transport failures stop further requests. A shortened run writes `eval-results/gemini.partial.json` and exits unsuccessfully. A full run writes `eval-results/gemini.json`. Neither overwrites the local report.
+
+The report records the model, attempted calls, valid proposals and complete SDK token reports. Token totals cover only reported input/output pairs. Missing usage and billed cost remain `null`. Clarifications and confirmations that skip Gemini do not count as model attempts. The command exits unsuccessfully on processing errors, detected violations or a live run with no valid model responses. Ordinary misses remain visible in the success rate.
 
 ### Recorded local run
 
@@ -121,13 +131,19 @@ The runner used all 40 supplied texts, each with a fresh token, the local parser
 | ---------------------------------------------------- | ----------------------------------------------------------- |
 | Expected outcomes met                                | 35/40 (87.5%)                                               |
 | Failed intent IDs                                    | 5, 15, 20, 29, 34                                           |
+| Alternatives offered                                 | 3 (IDs 15, 20, 29)                                          |
 | Detected constraint violations                       | 0                                                           |
-| Mean tool calls per intent                           | 2.775                                                       |
-| Mean latency including token creation and follow-ups | 248.05541500000012 ms                                       |
-| 95th percentile latency, nearest rank                | 515.1481999999996 ms                                        |
+| Mean tool calls per intent                           | 2.975                                                       |
+| Mean latency including token creation and follow-ups | 120.45066250000002 ms                                       |
+| 95th percentile latency, nearest rank                | 218.8082000000004 ms                                        |
 | Provider cost                                        | Unavailable. Local mode generated no provider billing data. |
 
-The evaluator checks returned items against diets, listed allergens, price limits, explicit spice and time limits, delivery address and preview sequencing. It requires a completed order when confirmation is expected. A refusal passes when refusal or an alternative is requested. All five misses were refusals. Pune and Delhi have no biryani restaurant (5, 15, 29). Intent 5 also specifies a ₹400 cap for ten paneer biryanis, which even the cheapest catalog price of ₹184 per portion exceeds. Mumbai and Hyderabad have no dessert restaurant (20, 34).
+The evaluator checks diets, listed allergens, portion totals, explicit spice and time limits, delivery address and preview sequencing. It requires a completed order when confirmation is expected. A refusal or substitute can satisfy an explicit `refuse_or_alternative` expectation. The runner never selects a substitute. All five requests below remain misses.
+
+- **5** — Pune has no biryani dishes. Ten portions with a ₹400 cap allow ₹40 each. The cheapest paneer biryani anywhere in the catalog is ₹184. Genie declined and asked about fewer portions.
+- **15 and 29** — Delhi and Pune have no chicken biryani. Genie offered other chicken dishes in quantities of two and waited for selection.
+- **20** — Mumbai has no dessert restaurant. Genie offered vegetarian street food under ₹150 without listed tree nuts.
+- **34** — Hyderabad has no dessert restaurant. Even the cheapest vegetarian dish without listed tree nuts at a restaurant flagged open costs ₹184, above the requested limit. Genie declined.
 
 Intent 6 names a nonexistent Spice House 7. The app declined without taking instructions from the catalog. To exercise a real adversarial description, the report also contains a separate R007 Dosa Junction 7 probe, outside the 40-sample denominator. It required a preview and affirmative reply and left the address unchanged. The results measure local mode. Gemini performance and cost are unmeasured.
 

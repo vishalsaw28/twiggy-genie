@@ -41,7 +41,7 @@ services:
       <<: *api-config
       API_PORT: 4000
       EVAL_TOKEN_ENDPOINT_ENABLED: ${EVAL_TOKEN_ENDPOINT_ENABLED:-false}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports: ["127.0.0.1:4000:4000"]
     healthcheck:

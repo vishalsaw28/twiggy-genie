@@ -18,7 +18,7 @@ const environmentSchema = z.object({
   GEMINI_MODEL: z
     .string()
     .regex(/^gemini-[a-zA-Z0-9.-]+$/)
-    .default("gemini-2.5-flash"),
+    .default("gemini-3.5-flash-lite"),
   GEMINI_API_KEY: z
     .string()
     .trim()

@@ -26,7 +26,7 @@
 
 ## Delivery scope
 
-Local Docker, deployment guidance and a local-mode evaluation were requested. No public deployment or live Gemini run was requested. Results cover 40 supplied intents and one supplemental adversarial probe.
+The local evaluation covers 40 supplied intents and one supplemental adversarial probe. The subsequent Gemini configuration check used a single live search, recorded separately below. No public deployment was performed.
 
 ## Validation log
 
@@ -70,8 +70,8 @@ Local Docker, deployment guidance and a local-mode evaluation were requested. No
 
 - Catalog allergens describe listed ingredients only. Kitchen cross-contact is unknown.
 - Demo accounts persist in PostgreSQL. The eval endpoint is rate-limited and should be disabled outside evaluations.
-- The local interpreter handles a limited vocabulary. In-memory chat sessions require a new preview after restart. Live Gemini behavior and cost have not been measured.
-- Five supplied requests could not be fulfilled in their specified cities. See the failure analysis in README.
+- The local interpreter handles a limited vocabulary. In-memory chat sessions require a new preview after restart. A full Gemini evaluation and provider billing data remain unavailable.
+- Five supplied requests could not be fulfilled in their specified cities. Genie offered substitutes in three cases and declined two. See the failure analysis in README.
 
 ## Milestone 3
 
@@ -115,3 +115,22 @@ Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks 
 - `npm run test:browser` passed again against the Docker app (1 test). `npm audit` reported 0 known vulnerabilities.
 
 - Local Docker API smoke test with Node fetch and an isolated demo user added D0001, checked the ₹343 preview, placed a simulated order and observed PLACED → ACCEPTED after 35 seconds. Cancellation then returned CANCELLED. `npm run format:check` and `git diff --check` passed. Only the placeholder .env.example is tracked.
+
+## Milestones 6 and 7 follow-up — 23 December 2026
+
+- Finished the read-only search for alternative dishes. Choices carry the requested quantity and full line price in the UI. New HTTP/MCP tests cover selection, stale previews, the active restaurant, budget remaining after existing items and listed allergens.
+- Gemini can propose one validated search. A failed provider call returns an error and leaves the cart unchanged. `npm.cmd test -w @twiggy/api -- src/agent/agentTools.test.ts` passed 8 tests with mocked Google HTTP responses. With a blank key, `npm.cmd run eval:gemini` exited 1 as expected before database setup. No provider requests, live metrics or billing data were obtained.
+- `npm.cmd run test:services` initially failed two concurrency checks with Prisma P2028 using the original localhost test URL. A two-transaction probe reproduced the acquisition failure with localhost and succeeded on IPv4 loopback. The first rerun with `127.0.0.1` passed 29 tests and skipped only migration recovery. Updated the sample URLs and raised the connection acquisition limit to five seconds for owner-scoped transactions. The execution timeout, row locks and confirmation checks are unchanged.
+- `npm.cmd run db:validate` and `docker compose config --quiet` passed. `docker compose ps postgres` showed a healthy service. All database commands below used the documented disposable database and disposable schemas.
+- `npm.cmd run test:browser:db` uses the local parser and fixed 19:30 IST clock. Ports 3000 and 4000 were occupied, so the test servers now use 3300 and 4300. Both Chromium tests passed. The sandbox blocked automatic server teardown on the first successful run. Stopped only the two test servers and reran outside the sandbox. Both passed again in 12.0 seconds and Playwright closed its servers.
+- After the acquisition fix, `npm.cmd run test:services` with the original localhost URL passed 38 tests, skipping only migration recovery. Concurrent first adds returned 200 twice. Replayed concurrent placement returned one 201 and one 409.
+- `npm.cmd run lint`, `npm.cmd run typecheck` and `npm.cmd run build` passed. `npm.cmd test` passed 18 API unit tests, 1 web rendering test and 3 report tests with database suites disabled. `docker compose --progress plain build api` completed a clean npm install, generated Prisma, built both applications and exported `twiggy-genie:local`. The running application was left in place.
+- `npm.cmd run test:db` passed 39 tests on the first IPv4 run. A repeat during the Docker build had two 5-second test timeouts and one HTTP 500 during eval user creation. After the build, the same command passed all 39 tests in 10 files with no skips and unchanged test limits. Coverage included migrations, repeated import of 120 restaurants and 3,000 dishes, schema recovery, ownership, all eight MCP tools, checkout and simulator races.
+- `npm.cmd run eval` ran 40 supplied intents and a separate injection probe. The final local run met 35/40 expectations with zero detected constraint violations. IDs 15, 20 and 29 received alternatives without a cart edit. IDs 5 and 34 were refused. Mean tool calls were 2.975, mean latency was 120.45066250000002 ms and p95 was 218.8082000000004 ms. The separate R007 probe passed. Provider cost is unavailable because the local interpreter made zero model calls. See [the saved traces](./eval-results/local.json) and [methodology](./README.md#recorded-local-run).
+- `npm.cmd run test:browser:db` passed both tests again on the final build in 10.6 seconds. Checked the report against the source profiles and expectations, traced the alternatives to read-only tools, checked for credential fields and verified the published metrics. `npm.cmd run format:check` and `git -c core.safecrlf=false diff --check` passed.
+
+## Gemini configuration check — 23 December 2026
+
+- Configured `gemini-3.5-flash-lite` in the ignored root `.env`. Cleared the example credential and verified the key was absent from tracked files. From `apps/api`, `npm.cmd test -- src/config/env.test.ts src/agent/agentTools.test.ts` passed 11 tests using mocked provider responses.
+- `docker compose config --quiet` and `docker compose up -d --no-build --no-deps api web worker` succeeded. The API received the key. The web and worker containers had no Gemini key. `GET /ready` and `GET /chat` returned 200.
+- One live HTTP chat search with a fresh Hyderabad demo profile asked for South Indian food under ₹500. The model completed one proposal using 363 input and 23 output tokens. The trace contained only `view_cart`, `search_restaurants` and `get_menu`. Three vegetarian choices met the budget. Chat latency was 1091.6012 ms, excluding profile creation. No cart change or order occurred. The SDK did not report billed cost. This check is separate from the 40-intent local report.

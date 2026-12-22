@@ -16,7 +16,9 @@
     "db:seed": "prisma db seed",
     "build": "tsc -p tsconfig.json",
     "test:services": "tsx scripts/runDatabaseIntegration.ts services",
-    "eval": "tsx scripts/runDatabaseIntegration.ts eval"
+    "test:browser:db": "tsx scripts/runDatabaseIntegration.ts browser",
+    "eval": "tsx scripts/runDatabaseIntegration.ts eval",
+    "eval:gemini": "tsx scripts/runDatabaseIntegration.ts eval --gemini"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.156",

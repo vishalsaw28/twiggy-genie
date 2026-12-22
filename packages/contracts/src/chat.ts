@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cart, order, preview } from "./cart.js";
+import { amount, cart, order, preview } from "./cart.js";
 import { dish, restaurantId } from "./catalog.js";
 import { tools } from "./mcp.js";
 export const message = z.strictObject({
@@ -7,7 +7,7 @@ export const message = z.strictObject({
   replyTo: z.uuid().optional(),
 });
 export const review = preview.omit({ confirmationId: true }).extend({ turn: z.uuid() });
-export const choice = dish.extend({ restaurantId, restaurant: z.string() });
+export const choice = dish.extend({ quantity: amount, restaurantId, restaurant: z.string() });
 export const event = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("trace"),
@@ -22,9 +22,19 @@ export const event = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("result"),
     mode: z.enum(["local", "gemini"]),
-    outcome: z.enum(["clarify", "refuse", "options", "preview", "placed", "updated", "error"]),
-    inputTokens: z.number(),
-    outputTokens: z.number(),
+    outcome: z.enum([
+      "clarify",
+      "refuse",
+      "options",
+      "alternatives",
+      "preview",
+      "placed",
+      "updated",
+      "error",
+    ]),
+    modelStatus: z.enum(["skipped", "completed", "credentials", "quota", "failed"]),
+    inputTokens: z.number().int().nonnegative().nullable(),
+    outputTokens: z.number().int().nonnegative().nullable(),
   }),
 ]);
 function toolsKeys() {

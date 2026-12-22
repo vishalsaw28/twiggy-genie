@@ -12,14 +12,15 @@ import { tighten } from "../catalog/catalogService.js";
 import type { Filters, Restrictions } from "@twiggy/contracts/catalog";
 import { identity } from "../auth/authMiddleware.js";
 import { parse, Problem, type Context } from "../http.js";
-import { connect, planSearch, type AgentTools, type Emit } from "./agentTools.js";
+import { connect, planSearch, type AgentTools, type Emit, type Usage } from "./agentTools.js";
 import { interpret, count, quantityWord } from "./intent.js";
+import { choicesFor, alternativeFor } from "./recommendations.js";
 type Outcome = Extract<ChatEvent, { type: "result" }>["outcome"];
 type Session = {
   expires: number;
   constraints?: Restrictions;
   pending?: { turn: string; value: Preview };
-  options?: { choices: Choice[]; criteria: Filters; quantity: number };
+  options?: { choices: Choice[]; criteria: Filters };
   orderId?: string;
   busy?: boolean;
 };
@@ -33,7 +34,7 @@ async function respond(
   tools: AgentTools,
   state: Session,
   emit: Emit,
-  usage: { inputTokens: number; outputTokens: number },
+  usage: Usage,
 ): Promise<Outcome> {
   const text = input.text.toLowerCase().trim();
   const pending = state.pending,
@@ -143,7 +144,7 @@ async function respond(
     const choice = options?.choices.find((c) => c.id === selected.toUpperCase());
     if (!choice || !options)
       return answer("clarify", "Which dish would you like me to find again?");
-    return add(choice.id, options.quantity, "add", options.criteria);
+    return add(choice.id, choice.quantity, "add", options.criteria);
   }
   const request = interpret(text);
   state.constraints = tighten(state.constraints ?? {}, request.criteria);
@@ -153,45 +154,55 @@ async function respond(
     /^(something nice|something good|make it .+|yes .+)$/i.test(text)
   )
     return answer("clarify", "What dish or cuisine are you in the mood for?");
-  const plan = await planSearch(ctx, tools, input.text, request.criteria);
-  state.constraints = tighten(state.constraints, plan.criteria);
-  usage.inputTokens = plan.inputTokens;
-  usage.outputTokens = plan.outputTokens;
-  const choices: Choice[] = [];
-  const restaurants = plan.matches.restaurants.filter(
-    (r) => !cart.restaurant || r.id === cart.restaurant.id,
-  );
-  for (const r of restaurants) {
-    const menu = await tools.menu({ ...plan.criteria, restaurantId: r.id });
-    for (const d of menu.dishes) {
-      if (
-        cart.subtotal + d.price * request.quantity >
-        Math.min(cart.budget, plan.criteria.budget ?? Infinity)
-      )
-        continue;
-      choices.push({ ...d, restaurant: r.name, restaurantId: r.id });
-      if (choices.length >= 3) break;
-    }
-    if (choices.length) break;
-  }
+  const criteria = await planSearch(ctx.env, input.text, request.criteria, usage);
+  state.constraints = tighten(state.constraints, criteria);
+
+  const choices = await choicesFor(tools, cart, request.quantity, criteria);
   const best = choices[0];
-  if (!best)
+  if (!best) {
+    const alternative = alternativeFor(criteria);
+    if (alternative) {
+      const other = await choicesFor(tools, cart, request.quantity, alternative.criteria);
+      if (other.length) {
+        state.options = { criteria: alternative.criteria, choices: other };
+        emit({ type: "choices", choices: other });
+        return answer("alternatives", alternative.explanation);
+      }
+    }
+    if (cart.restaurant)
+      return answer(
+        "refuse",
+        "I couldn’t match that at your current restaurant within your limits. Remove the existing items to switch restaurants.",
+      );
+    const cap = Math.min(cart.budget, criteria.budget ?? Infinity);
+    if (request.quantity > 1)
+      return answer(
+        "refuse",
+        "I couldn’t find " +
+          request.quantity +
+          " portions within ₹" +
+          cap +
+          " (₹" +
+          Math.floor(cap / request.quantity) +
+          " per portion). Would you like to try fewer portions?",
+      );
     return answer(
       "refuse",
-      cart.restaurant
-        ? "I couldn’t match that at your current restaurant within your limits. Remove the existing items to switch restaurants."
-        : "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?",
+      "I couldn’t find that match from an open restaurant within your restrictions and ₹" +
+        cap +
+        " budget. Would you like to try another dish?",
     );
+  }
   if (
     request.browsing ||
     !request.meaningful ||
-    !(/\b(order|add|get me|i want|bring me)\b/.test(text) || plan.criteria.query)
+    !(/\b(order|add|get me|i want|bring me)\b/.test(text) || criteria.query)
   ) {
-    state.options = { criteria: plan.criteria, quantity: request.quantity, choices };
+    state.options = { criteria, choices };
     emit({ type: "choices", choices });
     return answer("options", "These match your listed preferences. Which would you like to add?");
   }
-  return add(best.id, request.quantity, "add", plan.criteria);
+  return add(best.id, best.quantity, "add", criteria);
 }
 export function chatRoutes(ctx: Context) {
   const sessions = new Map<string, Session>();
@@ -212,7 +223,7 @@ export function chatRoutes(ctx: Context) {
     const emit: Emit = (e) => {
       res.write(JSON.stringify(event.parse(e)) + "\n");
     };
-    const usage = { inputTokens: 0, outputTokens: 0 };
+    const usage: Usage = { modelStatus: "skipped", inputTokens: null, outputTokens: null };
     let outcome: Outcome = "error";
     let tools: AgentTools | undefined;
     try {
@@ -220,7 +231,14 @@ export function chatRoutes(ctx: Context) {
       outcome = await respond(ctx, input, tools, state, emit, usage);
     } catch (error) {
       delete state.pending;
-      if (error instanceof Problem) {
+      if (usage.modelStatus !== "skipped" && usage.modelStatus !== "completed") {
+        say(
+          emit,
+          error instanceof Problem
+            ? error.message
+            : "Gemini couldn’t complete this search. Please try again.",
+        );
+      } else if (error instanceof Problem) {
         outcome = "refuse";
         say(emit, error.message);
       } else

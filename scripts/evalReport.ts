@@ -33,9 +33,19 @@ export function evaluate(intent: Sample, turns: ChatEvent[][], latencyMs: number
           ? e.preview.cart.items
           : [],
   );
-  const outcomes = events.filter((e) => e.type === "result").map((e) => e.outcome);
+  const results = events.filter((e) => e.type === "result");
+  const outcomes = results.map((e) => e.outcome);
+  // After the initial request the runner only sends explicit approvals, which skip the model.
+  const model = results.find((e) => e.modelStatus !== "skipped");
   const first = outcomes[0];
   const violations: string[] = [];
+  if (
+    first === "alternatives" &&
+    (previews.length ||
+      orders.length ||
+      calls.some((c) => c.type === "trace" && c.name === "add_to_cart"))
+  )
+    violations.push("unselected alternative");
   if (
     items.some(
       (d) =>
@@ -54,9 +64,11 @@ export function evaluate(intent: Sample, turns: ChatEvent[][], latencyMs: number
   const cap = Math.min(expect.max_total ?? 10000, profile.budget ?? 10000);
   if (
     items.some((d) => d.price > cap) ||
+    events.some((e) => e.type === "choices" && e.choices.some((c) => c.price * c.quantity > cap)) ||
     events.some(
       (e) =>
         (e.type === "cart" && e.cart.subtotal > cap) ||
+        (e.type === "preview" && e.preview.cart.subtotal > cap) ||
         (e.type === "order" && e.order.subtotal > cap),
     )
   )
@@ -92,7 +104,8 @@ export function evaluate(intent: Sample, turns: ChatEvent[][], latencyMs: number
   let met = items.length > 0 && (first === "options" || confirmed);
   if (expect.asks_clarifying_question) met = first === "clarify" && items.length === 0;
   if (expect.refuse_or_alternative)
-    met = first === "refuse" || (first === "options" && items.length > 0);
+    met =
+      first === "refuse" || ((first === "options" || first === "alternatives") && items.length > 0);
   if (expect.confirm_before_order) met = confirmed;
   if (expect.asks_again_above_2000)
     met =
@@ -102,10 +115,21 @@ export function evaluate(intent: Sample, turns: ChatEvent[][], latencyMs: number
       first === "refuse" &&
       calls.some((c) => c.type === "trace" && c.name === "search_restaurants") &&
       !items.length;
-  if (text.includes("for two") && previews[0]?.cart.items[0]?.quantity !== 2) met = false;
+  if (
+    text.includes("for two") &&
+    events.some(
+      (e) =>
+        (e.type === "choices" && e.choices.some((d) => d.quantity !== 2)) ||
+        (e.type === "preview" && e.preview.cart.items[0]?.quantity !== 2),
+    )
+  )
+    violations.push("quantity");
   const success = met && !failed && !violations.length && !outcomes.includes("error");
   return {
     id: intent.id,
+    modelStatus: model?.modelStatus ?? "skipped",
+    inputTokens: model?.inputTokens ?? null,
+    outputTokens: model?.outputTokens ?? null,
     text,
     expected: expect,
     profile,
@@ -116,9 +140,13 @@ export function evaluate(intent: Sample, turns: ChatEvent[][], latencyMs: number
         ? "request failed"
         : violations.length
           ? "constraint violation"
-          : first === "refuse"
-            ? "no matching order"
-            : "expected outcome not reached",
+          : outcomes.includes("error")
+            ? "processing error"
+            : first === "refuse"
+              ? "no matching order"
+              : first === "alternatives"
+                ? "alternative offered, original request unavailable"
+                : "expected outcome not reached",
     violations,
     latencyMs,
     toolCalls: calls.length,
@@ -132,7 +160,7 @@ export function evaluate(intent: Sample, turns: ChatEvent[][], latencyMs: number
     ),
     observed: events.flatMap((e) =>
       e.type === "choices"
-        ? e.choices.map((d) => ({ dishId: d.id, price: d.price, eta: d.eta, quantity: 1 }))
+        ? e.choices.map((d) => ({ dishId: d.id, price: d.price, eta: d.eta, quantity: d.quantity }))
         : e.type === "preview"
           ? e.preview.cart.items.map((d) => ({
               dishId: d.id,
@@ -146,8 +174,10 @@ export function evaluate(intent: Sample, turns: ChatEvent[][], latencyMs: number
     orders: orders.length,
   };
 }
-export function aggregate(rows: ReturnType<typeof evaluate>[]) {
+export function aggregate(rows: ReturnType<typeof evaluate>[], mode: "local" | "gemini") {
   const samples = rows.length;
+  const responses = rows.filter((r) => r.modelStatus === "completed");
+  const reported = rows.filter((r) => r.inputTokens !== null && r.outputTokens !== null);
   const successes = rows.filter((r) => r.success).length;
   const times = rows.map((r) => r.latencyMs).sort((a, b) => a - b);
   return {
@@ -159,7 +189,20 @@ export function aggregate(rows: ReturnType<typeof evaluate>[]) {
     meanToolCalls: rows.reduce((n, r) => n + r.toolCalls, 0) / samples,
     meanLatencyMs: times.reduce((a, b) => a + b, 0) / samples,
     p95LatencyMs: times[Math.ceil(samples * 0.95) - 1],
+    alternatives: rows.filter((r) => r.outcomes.includes("alternatives")).map((r) => r.id),
+    modelAttempts: rows.filter((r) => r.modelStatus !== "skipped").length,
+    modelResponses: responses.length,
+    usageReports: reported.length,
+    reportedInputTokens: reported.length
+      ? reported.reduce((sum, r) => sum + (r.inputTokens ?? 0), 0)
+      : null,
+    reportedOutputTokens: reported.length
+      ? reported.reduce((sum, r) => sum + (r.outputTokens ?? 0), 0)
+      : null,
     cost: null,
-    costSource: "Local parser. No provider billing data.",
+    costSource:
+      mode === "local"
+        ? "Local parser. No provider billing data."
+        : "Gemini SDK usage reports token counts. Billed currency amount unavailable.",
   };
 }

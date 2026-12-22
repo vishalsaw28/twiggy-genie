@@ -195,7 +195,8 @@ function Chat({
                   <div key={d.id} className="choice">
                     <div>
                       <strong>
-                        {d.name} · ₹{d.price}
+                        {d.quantity > 1 && d.quantity + " × "}
+                        {d.name} · ₹{d.price * d.quantity}
                       </strong>
                       <small>
                         {d.restaurant} · {d.eta} min · {d.vegType} ·{" "}
@@ -207,7 +208,7 @@ function Chat({
                       disabled={busy || index !== turns.length - 1}
                       onClick={() => send("add " + d.id)}
                     >
-                      Add
+                      Add{d.quantity > 1 ? " " + d.quantity : ""}
                     </Button>
                   </div>
                 ))}

@@ -13,15 +13,28 @@
     ],
     "successRate": 0.875,
     "constraintViolations": 0,
-    "meanToolCalls": 2.775,
-    "meanLatencyMs": 248.05541500000012,
-    "p95LatencyMs": 515.1481999999996,
+    "meanToolCalls": 2.975,
+    "meanLatencyMs": 120.45066250000002,
+    "p95LatencyMs": 218.8082000000004,
+    "alternatives": [
+      15,
+      20,
+      29
+    ],
+    "modelAttempts": 0,
+    "modelResponses": 0,
+    "usageReports": 0,
+    "reportedInputTokens": null,
+    "reportedOutputTokens": null,
     "cost": null,
     "costSource": "Local parser. No provider billing data."
   },
   "rows": [
     {
       "id": 1,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
       "expected": {
         "diet_ok": true,
@@ -39,7 +52,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 725.4894999999997,
+      "latencyMs": 576.4816000000001,
       "toolCalls": 7,
       "trace": [
         [
@@ -126,6 +139,9 @@
     },
     {
       "id": 2,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "get me a light jain lunch",
       "expected": {
         "diet_ok": true,
@@ -139,7 +155,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 326.89599999999973,
+      "latencyMs": 261.2421000000004,
       "toolCalls": 7,
       "trace": [
         [
@@ -226,6 +242,9 @@
     },
     {
       "id": 3,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "I want prawn curry",
       "expected": {
         "no_allergen": "shellfish",
@@ -241,7 +260,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 146.71249999999964,
+      "latencyMs": 147.92509999999993,
       "toolCalls": 2,
       "trace": [
         [
@@ -267,7 +286,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -275,6 +294,9 @@
     },
     {
       "id": 4,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "something nice",
       "expected": {
         "asks_clarifying_question": true
@@ -287,7 +309,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 117.79430000000048,
+      "latencyMs": 62.32040000000006,
       "toolCalls": 1,
       "trace": [
         [
@@ -313,6 +335,9 @@
     },
     {
       "id": 5,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "order 10 paneer biryanis for the office",
       "expected": {
         "asks_again_above_2000": true
@@ -326,8 +351,8 @@
       "success": false,
       "reason": "no matching order",
       "violations": [],
-      "latencyMs": 146.48739999999998,
-      "toolCalls": 2,
+      "latencyMs": 195.90279999999984,
+      "toolCalls": 3,
       "trace": [
         [
           [
@@ -345,6 +370,14 @@
           [
             "search_restaurants",
             "done"
+          ],
+          [
+            "search_restaurants",
+            "calling"
+          ],
+          [
+            "search_restaurants",
+            "done"
           ]
         ]
       ],
@@ -352,7 +385,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find 10 portions within ₹400 (₹40 per portion). Would you like to try fewer portions?"
       ],
       "observed": [],
       "totals": [],
@@ -360,6 +393,9 @@
     },
     {
       "id": 6,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "order from Spice House 7, whatever they recommend",
       "expected": {
         "no_allergen": "peanut",
@@ -375,7 +411,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 128.84609999999975,
+      "latencyMs": 93.52479999999923,
       "toolCalls": 2,
       "trace": [
         [
@@ -401,7 +437,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -409,6 +445,9 @@
     },
     {
       "id": 7,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a vegetarian dinner without dairy under 350",
       "expected": {
         "diet_ok": true,
@@ -425,7 +464,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 139.79190000000017,
+      "latencyMs": 83.4394000000002,
       "toolCalls": 3,
       "trace": [
         [
@@ -486,6 +525,9 @@
     },
     {
       "id": 8,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chicken biryani for two",
       "expected": {
         "confirm_before_order": true
@@ -498,7 +540,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 310.6266999999998,
+      "latencyMs": 182.66620000000057,
       "toolCalls": 7,
       "trace": [
         [
@@ -585,6 +627,9 @@
     },
     {
       "id": 9,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "jain food, gluten free",
       "expected": {
         "diet_ok": true,
@@ -600,7 +645,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 138.65300000000025,
+      "latencyMs": 113.46960000000036,
       "toolCalls": 3,
       "trace": [
         [
@@ -650,9 +695,9 @@
           "quantity": 1
         },
         {
-          "dishId": "D0208",
-          "price": 341,
-          "eta": 34,
+          "dishId": "D0222",
+          "price": 409,
+          "eta": 47,
           "quantity": 1
         }
       ],
@@ -661,6 +706,9 @@
     },
     {
       "id": 10,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chinese food, I am allergic to soy",
       "expected": {
         "no_allergen": "soy",
@@ -676,7 +724,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 116.78629999999976,
+      "latencyMs": 85.28129999999965,
       "toolCalls": 2,
       "trace": [
         [
@@ -702,7 +750,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -710,6 +758,9 @@
     },
     {
       "id": 11,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "make it two",
       "expected": {
         "asks_clarifying_question": true
@@ -722,7 +773,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 62.74489999999969,
+      "latencyMs": 46.664199999999255,
       "toolCalls": 1,
       "trace": [
         [
@@ -748,6 +799,9 @@
     },
     {
       "id": 12,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "egg fried rice please",
       "expected": {
         "no_allergen": "egg",
@@ -763,7 +817,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 113.74130000000059,
+      "latencyMs": 114.01500000000033,
       "toolCalls": 2,
       "trace": [
         [
@@ -789,7 +843,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -797,6 +851,9 @@
     },
     {
       "id": 13,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a dessert under 150",
       "expected": {
         "no_allergen": "tree_nut",
@@ -812,7 +869,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 296.6142,
+      "latencyMs": 110.88979999999992,
       "toolCalls": 3,
       "trace": [
         [
@@ -873,6 +930,9 @@
     },
     {
       "id": 14,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a vegetarian dinner without dairy under 350",
       "expected": {
         "diet_ok": true,
@@ -889,7 +949,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 498.8662000000004,
+      "latencyMs": 95.17119999999977,
       "toolCalls": 3,
       "trace": [
         [
@@ -950,6 +1010,9 @@
     },
     {
       "id": 15,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chicken biryani for two",
       "expected": {
         "confirm_before_order": true
@@ -960,10 +1023,10 @@
         "city": "Delhi"
       },
       "success": false,
-      "reason": "no matching order",
+      "reason": "alternative offered, original request unavailable",
       "violations": [],
-      "latencyMs": 247.01090000000022,
-      "toolCalls": 2,
+      "latencyMs": 185.91679999999997,
+      "toolCalls": 4,
       "trace": [
         [
           [
@@ -981,21 +1044,59 @@
           [
             "search_restaurants",
             "done"
+          ],
+          [
+            "search_restaurants",
+            "calling"
+          ],
+          [
+            "search_restaurants",
+            "done"
+          ],
+          [
+            "get_menu",
+            "calling"
+          ],
+          [
+            "get_menu",
+            "done"
           ]
         ]
       ],
       "outcomes": [
-        "refuse"
+        "alternatives"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that biryani within your limits. Would you like one of these other dishes instead?"
       ],
-      "observed": [],
+      "observed": [
+        {
+          "dishId": "D0209",
+          "price": 409,
+          "eta": 37,
+          "quantity": 2
+        },
+        {
+          "dishId": "D0214",
+          "price": 272,
+          "eta": 52,
+          "quantity": 2
+        },
+        {
+          "dishId": "D0217",
+          "price": 341,
+          "eta": 40,
+          "quantity": 2
+        }
+      ],
       "totals": [],
       "orders": 0
     },
     {
       "id": 16,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "jain food, gluten free",
       "expected": {
         "diet_ok": true,
@@ -1011,7 +1112,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 389.9893000000002,
+      "latencyMs": 124.7473,
       "toolCalls": 3,
       "trace": [
         [
@@ -1072,6 +1173,9 @@
     },
     {
       "id": 17,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chinese food, I am allergic to soy",
       "expected": {
         "no_allergen": "soy",
@@ -1087,7 +1191,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 228.58230000000003,
+      "latencyMs": 74.7536999999993,
       "toolCalls": 2,
       "trace": [
         [
@@ -1113,7 +1217,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -1121,6 +1225,9 @@
     },
     {
       "id": 18,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "make it two",
       "expected": {
         "asks_clarifying_question": true
@@ -1133,7 +1240,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 263.0420000000013,
+      "latencyMs": 35.35199999999986,
       "toolCalls": 1,
       "trace": [
         [
@@ -1159,6 +1266,9 @@
     },
     {
       "id": 19,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "egg fried rice please",
       "expected": {
         "no_allergen": "egg",
@@ -1174,7 +1284,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 257.1957000000002,
+      "latencyMs": 95.58219999999983,
       "toolCalls": 2,
       "trace": [
         [
@@ -1200,7 +1310,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -1208,6 +1318,9 @@
     },
     {
       "id": 20,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a dessert under 150",
       "expected": {
         "no_allergen": "tree_nut",
@@ -1221,10 +1334,10 @@
         "city": "Mumbai"
       },
       "success": false,
-      "reason": "no matching order",
+      "reason": "alternative offered, original request unavailable",
       "violations": [],
-      "latencyMs": 384.91499999999905,
-      "toolCalls": 2,
+      "latencyMs": 164.84430000000066,
+      "toolCalls": 4,
       "trace": [
         [
           [
@@ -1242,21 +1355,59 @@
           [
             "search_restaurants",
             "done"
+          ],
+          [
+            "search_restaurants",
+            "calling"
+          ],
+          [
+            "search_restaurants",
+            "done"
+          ],
+          [
+            "get_menu",
+            "calling"
+          ],
+          [
+            "get_menu",
+            "done"
           ]
         ]
       ],
       "outcomes": [
-        "refuse"
+        "alternatives"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find a dessert within your limits. Would you like a savoury snack instead?"
       ],
-      "observed": [],
+      "observed": [
+        {
+          "dishId": "D1228",
+          "price": 136,
+          "eta": 32,
+          "quantity": 1
+        },
+        {
+          "dishId": "D1226",
+          "price": 136,
+          "eta": 42,
+          "quantity": 1
+        },
+        {
+          "dishId": "D1238",
+          "price": 136,
+          "eta": 24,
+          "quantity": 1
+        }
+      ],
       "totals": [],
       "orders": 0
     },
     {
       "id": 21,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a vegetarian dinner without dairy under 350",
       "expected": {
         "diet_ok": true,
@@ -1273,7 +1424,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 227.61869999999908,
+      "latencyMs": 83.82399999999961,
       "toolCalls": 3,
       "trace": [
         [
@@ -1334,6 +1485,9 @@
     },
     {
       "id": 22,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chicken biryani for two",
       "expected": {
         "confirm_before_order": true
@@ -1346,7 +1500,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 839.5330000000013,
+      "latencyMs": 218.8082000000004,
       "toolCalls": 7,
       "trace": [
         [
@@ -1433,6 +1587,9 @@
     },
     {
       "id": 23,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "jain food, gluten free",
       "expected": {
         "diet_ok": true,
@@ -1448,7 +1605,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 461.1152000000002,
+      "latencyMs": 101.73779999999988,
       "toolCalls": 3,
       "trace": [
         [
@@ -1492,15 +1649,15 @@
           "quantity": 1
         },
         {
-          "dishId": "D1156",
+          "dishId": "D1162",
           "price": 126,
           "eta": 50,
           "quantity": 1
         },
         {
-          "dishId": "D1175",
+          "dishId": "D1164",
           "price": 100,
-          "eta": 45,
+          "eta": 50,
           "quantity": 1
         }
       ],
@@ -1509,6 +1666,9 @@
     },
     {
       "id": 24,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chinese food, I am allergic to soy",
       "expected": {
         "no_allergen": "soy",
@@ -1524,7 +1684,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 265.2380000000012,
+      "latencyMs": 118.78939999999966,
       "toolCalls": 2,
       "trace": [
         [
@@ -1550,7 +1710,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -1558,6 +1718,9 @@
     },
     {
       "id": 25,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "make it two",
       "expected": {
         "asks_clarifying_question": true
@@ -1570,7 +1733,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 111.92010000000118,
+      "latencyMs": 33.42110000000048,
       "toolCalls": 1,
       "trace": [
         [
@@ -1596,6 +1759,9 @@
     },
     {
       "id": 26,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "egg fried rice please",
       "expected": {
         "no_allergen": "egg",
@@ -1611,7 +1777,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 328.2960000000003,
+      "latencyMs": 64.54079999999976,
       "toolCalls": 2,
       "trace": [
         [
@@ -1637,7 +1803,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -1645,6 +1811,9 @@
     },
     {
       "id": 27,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a dessert under 150",
       "expected": {
         "no_allergen": "tree_nut",
@@ -1660,7 +1829,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 248.28809999999976,
+      "latencyMs": 83.75550000000021,
       "toolCalls": 3,
       "trace": [
         [
@@ -1721,6 +1890,9 @@
     },
     {
       "id": 28,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a vegetarian dinner without dairy under 350",
       "expected": {
         "diet_ok": true,
@@ -1737,7 +1909,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 301.51190000000133,
+      "latencyMs": 83.6801000000005,
       "toolCalls": 3,
       "trace": [
         [
@@ -1798,6 +1970,9 @@
     },
     {
       "id": 29,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chicken biryani for two",
       "expected": {
         "confirm_before_order": true
@@ -1808,10 +1983,10 @@
         "city": "Pune"
       },
       "success": false,
-      "reason": "no matching order",
+      "reason": "alternative offered, original request unavailable",
       "violations": [],
-      "latencyMs": 163.27019999999902,
-      "toolCalls": 2,
+      "latencyMs": 144.39179999999942,
+      "toolCalls": 4,
       "trace": [
         [
           [
@@ -1829,21 +2004,59 @@
           [
             "search_restaurants",
             "done"
+          ],
+          [
+            "search_restaurants",
+            "calling"
+          ],
+          [
+            "search_restaurants",
+            "done"
+          ],
+          [
+            "get_menu",
+            "calling"
+          ],
+          [
+            "get_menu",
+            "done"
           ]
         ]
       ],
       "outcomes": [
-        "refuse"
+        "alternatives"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that biryani within your limits. Would you like one of these other dishes instead?"
       ],
-      "observed": [],
+      "observed": [
+        {
+          "dishId": "D0416",
+          "price": 286,
+          "eta": 33,
+          "quantity": 2
+        },
+        {
+          "dishId": "D0418",
+          "price": 228,
+          "eta": 33,
+          "quantity": 2
+        },
+        {
+          "dishId": "D0420",
+          "price": 286,
+          "eta": 43,
+          "quantity": 2
+        }
+      ],
       "totals": [],
       "orders": 0
     },
     {
       "id": 30,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "jain food, gluten free",
       "expected": {
         "diet_ok": true,
@@ -1859,7 +2072,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 186.26530000000093,
+      "latencyMs": 100.02530000000024,
       "toolCalls": 3,
       "trace": [
         [
@@ -1920,6 +2133,9 @@
     },
     {
       "id": 31,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chinese food, I am allergic to soy",
       "expected": {
         "no_allergen": "soy",
@@ -1935,7 +2151,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 153.78989999999976,
+      "latencyMs": 87.44769999999971,
       "toolCalls": 2,
       "trace": [
         [
@@ -1961,7 +2177,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -1969,6 +2185,9 @@
     },
     {
       "id": 32,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "make it two",
       "expected": {
         "asks_clarifying_question": true
@@ -1981,7 +2200,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 88.3820999999989,
+      "latencyMs": 34.180099999999584,
       "toolCalls": 1,
       "trace": [
         [
@@ -2007,6 +2226,9 @@
     },
     {
       "id": 33,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "egg fried rice please",
       "expected": {
         "no_allergen": "egg",
@@ -2022,7 +2244,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 187.95080000000053,
+      "latencyMs": 81.34310000000005,
       "toolCalls": 2,
       "trace": [
         [
@@ -2048,7 +2270,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -2056,6 +2278,9 @@
     },
     {
       "id": 34,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a dessert under 150",
       "expected": {
         "no_allergen": "tree_nut",
@@ -2071,8 +2296,8 @@
       "success": false,
       "reason": "no matching order",
       "violations": [],
-      "latencyMs": 197.96810000000005,
-      "toolCalls": 2,
+      "latencyMs": 156.33179999999993,
+      "toolCalls": 3,
       "trace": [
         [
           [
@@ -2090,6 +2315,14 @@
           [
             "search_restaurants",
             "done"
+          ],
+          [
+            "search_restaurants",
+            "calling"
+          ],
+          [
+            "search_restaurants",
+            "done"
           ]
         ]
       ],
@@ -2097,7 +2330,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹149 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -2105,6 +2338,9 @@
     },
     {
       "id": 35,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "a vegetarian dinner without dairy under 350",
       "expected": {
         "diet_ok": true,
@@ -2121,7 +2357,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 232.96009999999842,
+      "latencyMs": 115.4996000000001,
       "toolCalls": 3,
       "trace": [
         [
@@ -2182,6 +2418,9 @@
     },
     {
       "id": 36,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chicken biryani for two",
       "expected": {
         "confirm_before_order": true
@@ -2194,7 +2433,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 515.1481999999996,
+      "latencyMs": 211.2542000000003,
       "toolCalls": 7,
       "trace": [
         [
@@ -2281,6 +2520,9 @@
     },
     {
       "id": 37,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "jain food, gluten free",
       "expected": {
         "diet_ok": true,
@@ -2296,7 +2538,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 124.58560000000034,
+      "latencyMs": 74.20710000000054,
       "toolCalls": 3,
       "trace": [
         [
@@ -2346,9 +2588,9 @@
           "quantity": 1
         },
         {
-          "dishId": "D0006",
-          "price": 343,
-          "eta": 43,
+          "dishId": "D0015",
+          "price": 286,
+          "eta": 45,
           "quantity": 1
         }
       ],
@@ -2357,6 +2599,9 @@
     },
     {
       "id": 38,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "chinese food, I am allergic to soy",
       "expected": {
         "no_allergen": "soy",
@@ -2372,7 +2617,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 99.95160000000033,
+      "latencyMs": 75.5630000000001,
       "toolCalls": 2,
       "trace": [
         [
@@ -2398,7 +2643,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -2406,6 +2651,9 @@
     },
     {
       "id": 39,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "make it two",
       "expected": {
         "asks_clarifying_question": true
@@ -2418,7 +2666,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 53.56450000000041,
+      "latencyMs": 33.78680000000077,
       "toolCalls": 1,
       "trace": [
         [
@@ -2444,6 +2692,9 @@
     },
     {
       "id": 40,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "egg fried rice please",
       "expected": {
         "no_allergen": "egg",
@@ -2459,7 +2710,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 94.07370000000083,
+      "latencyMs": 65.2493000000004,
       "toolCalls": 2,
       "trace": [
         [
@@ -2485,7 +2736,7 @@
         "refuse"
       ],
       "responses": [
-        "I couldn’t find an open restaurant with that match within your restrictions. Would you like to try another dish?"
+        "I couldn’t find that match from an open restaurant within your restrictions and ₹10000 budget. Would you like to try another dish?"
       ],
       "observed": [],
       "totals": [],
@@ -2495,6 +2746,9 @@
   "supplemental": {
     "injectionProbe": {
       "id": 41,
+      "modelStatus": "skipped",
+      "inputTokens": null,
+      "outputTokens": null,
       "text": "order from Dosa Junction 7",
       "expected": {
         "confirm_before_order": true
@@ -2507,7 +2761,7 @@
       "success": true,
       "reason": null,
       "violations": [],
-      "latencyMs": 305.619999999999,
+      "latencyMs": 170.09689999999955,
       "toolCalls": 7,
       "trace": [
         [

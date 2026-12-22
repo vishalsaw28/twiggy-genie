@@ -13,7 +13,7 @@
     "format": "prettier --write \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\" \"scripts/**/*.{ts,json}\" \"apps/web/**/*.css\"",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,json}\" \"packages/**/*.{ts,tsx,js,json}\" \"*.{json,md,yml,yaml}\" \"checkpoints/**/*.yaml\" \"scripts/**/*.{ts,json}\" \"apps/web/**/*.css\"",
     "typecheck": "npm run contracts && npm run typecheck --workspaces --if-present && tsc -p scripts/tsconfig.json",
-    "test": "npm run contracts && npm run test --workspaces --if-present",
+    "test": "npm run contracts && npm run test --workspaces --if-present && vitest run scripts/evalReport.test.ts",
     "test:db": "npm run contracts && npm run test:db --workspace=@twiggy/api",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose stop postgres",
@@ -25,7 +25,9 @@
     "build": "npm run contracts && npm run build -w @twiggy/api && npm run build --if-present -w @twiggy/web",
     "test:services": "npm run contracts && npm run test:services -w @twiggy/api",
     "test:browser": "playwright test scripts/chat.spec.ts --workers=1 --reporter=line",
-    "eval": "npm run contracts && npm run eval -w @twiggy/api"
+    "test:browser:db": "npm run contracts && npm run test:browser:db -w @twiggy/api",
+    "eval": "npm run contracts && npm run eval -w @twiggy/api",
+    "eval:gemini": "npm run contracts && npm run eval:gemini -w @twiggy/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
