@@ -5,7 +5,7 @@ import { restrictions, type Restrictions } from "@twiggy/contracts/catalog";
 import { tighten } from "../catalog/catalogService.js";
 import { current, withOwner } from "../commerce/cartService.js";
 import { Problem, type Context } from "../http.js";
-import { advanceStatus } from "./orderSimulator.js";
+import { advanceStatus, catchUp } from "./orderSimulator.js";
 
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 const invalid = () =>
@@ -132,10 +132,10 @@ export function placeOrder(ctx: Context, userId: string, confirmationId: string)
       where: { id: binding.cartId, userId, version: view.version, status: "ACTIVE" },
       data: { status: "CHECKED_OUT" },
     });
-    return track(db, userId, created.id);
+    return readOrder(db, userId, created.id);
   });
 }
-export async function track(db: Prisma.TransactionClient, userId: string, orderId: string) {
+async function readOrder(db: Prisma.TransactionClient, userId: string, orderId: string) {
   const row = await db.order.findFirst({
     where: { id: orderId, userId },
     include: {
@@ -153,11 +153,23 @@ export async function track(db: Prisma.TransactionClient, userId: string, orderI
     history: row.statusEvents.map((e) => ({ status: e.status, at: e.createdAt.toISOString() })),
   });
 }
-export function cancel(ctx: Context, userId: string, orderId: string) {
+export function track(ctx: Context, userId: string, orderId: string) {
   return withOwner(ctx, userId, async (db) => {
-    const original = await track(db, userId, orderId);
-    if (original.status === "CANCELLED") return original;
-    await advanceStatus(db, userId, orderId, original.status, "CANCELLED", ctx.now());
-    return track(db, userId, orderId);
+    await catchUp(db, userId, orderId, ctx.now());
+    return readOrder(db, userId, orderId);
   });
+}
+export async function cancel(ctx: Context, userId: string, orderId: string) {
+  const result = await withOwner(ctx, userId, async (db) => {
+    const now = ctx.now();
+    await catchUp(db, userId, orderId, now);
+    const original = await readOrder(db, userId, orderId);
+    if (original.status === "CANCELLED") return original;
+    if (original.status === "OUT_FOR_DELIVERY" || original.status === "DELIVERED") return null;
+    await advanceStatus(db, userId, orderId, original.status, "CANCELLED", now);
+    return readOrder(db, userId, orderId);
+  });
+  if (!result)
+    throw new Problem(409, "TRANSITION", "This order cannot be cancelled after dispatch.");
+  return result;
 }

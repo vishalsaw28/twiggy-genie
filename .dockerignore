@@ -5,6 +5,7 @@
 **/coverage
 **/.env*
 .git
+.vercel
 .github
 **/*.log
 test-results

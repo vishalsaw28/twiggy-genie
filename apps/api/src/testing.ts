@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { afterAll, describe } from "vitest";
 import request from "supertest";
 import { token } from "@twiggy/contracts/auth";
-import { createApp } from "./app.js";
+import { createApp } from "./createApp.js";
 import { getEnvironment } from "./config/env.js";
 export const integration = describe.runIf(process.env.RUN_SERVICES === "true");
 export function fixture() {

@@ -11,6 +11,49 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.goto((baseURL ?? "http://localhost:3000") + "/chat");
 });
 
+test("offers an installable app and an offline navigation fallback without storing API data", async ({
+  page,
+  context,
+}) => {
+  const client = await context.newCDPSession(page);
+  await client.send("Page.enable");
+  const manifest = await client.send("Page.getAppManifest");
+  expect(manifest.url).toBe(new URL("/manifest.webmanifest", page.url()).href);
+  expect(manifest.errors).toEqual([]);
+  expect(JSON.parse(manifest.data ?? "{}")).toMatchObject({
+    start_url: "/chat",
+    scope: "/",
+    display: "standalone",
+  });
+  const worker = await page.request.get(new URL("/sw.js", page.url()).href);
+  expect(worker.headers()["content-type"]).toContain("application/javascript");
+  expect(worker.headers()["cache-control"]).toContain("no-cache");
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+  expect((await client.send("Page.getInstallabilityErrors")).installabilityErrors).toEqual([]);
+  for (const [path, size] of [
+    ["icon-192.png", 192],
+    ["icon-512.png", 512],
+    ["maskable-512.png", 512],
+    ["apple-touch-icon.png", 180],
+  ] as const) {
+    expect(
+      await page.evaluate(async (path) => {
+        const image = new Image();
+        image.src = "/" + path;
+        await image.decode();
+        return [image.naturalWidth, image.naturalHeight];
+      }, path),
+    ).toEqual([size, size]);
+  }
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible();
+  expect(await page.evaluate(() => caches.keys())).toEqual([]);
+  await context.setOffline(false);
+  await page.getByRole("link", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+});
+
 test("shows a substitute total for two and waits for selection before preview", async ({
   page,
 }) => {

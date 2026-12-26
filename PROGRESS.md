@@ -2,7 +2,7 @@
 
 ## Current state
 
-- **Phase:** All seven planned phases implemented for local testing. Results and limitations are recorded below.
+- **Phase:** All seven planned phases implemented. Milestone 7 now includes a locally verified Vercel Services configuration. No cloud deployment has been made.
 - **Implementation approval:** Approved.
 - **Workspace:** Initially empty; no existing source, tests, package manifests or project documentation were present.
 - **Plan:** Documented in `PLAN.md`.
@@ -70,7 +70,7 @@ The local evaluation covers 40 supplied intents and one supplemental adversarial
 
 - Catalog allergens describe listed ingredients only. Kitchen cross-contact is unknown.
 - Demo accounts persist in PostgreSQL. The eval endpoint is rate-limited and should be disabled outside evaluations.
-- The local interpreter handles a limited vocabulary. In-memory chat sessions require a new preview after restart. A full Gemini evaluation and provider billing data remain unavailable.
+- The local interpreter handles a limited vocabulary. A full Gemini evaluation and provider billing data remain unavailable.
 - Five supplied requests could not be fulfilled in their specified cities. Genie offered substitutes in three cases and declined two. See the failure analysis in README.
 
 ## Milestone 3
@@ -134,3 +134,13 @@ Passed `npm run lint`, `npm run typecheck` and `npm run build`. Database checks 
 - Configured `gemini-3.5-flash-lite` in the ignored root `.env`. Cleared the example credential and verified the key was absent from tracked files. From `apps/api`, `npm.cmd test -- src/config/env.test.ts src/agent/agentTools.test.ts` passed 11 tests using mocked provider responses.
 - `docker compose config --quiet` and `docker compose up -d --no-build --no-deps api web worker` succeeded. The API received the key. The web and worker containers had no Gemini key. `GET /ready` and `GET /chat` returned 200.
 - One live HTTP chat search with a fresh Hyderabad demo profile asked for South Indian food under ₹500. The model completed one proposal using 363 input and 23 output tokens. The trace contained only `view_cart`, `search_restaurants` and `get_menu`. Three vegetarian choices met the budget. Chat latency was 1091.6012 ms, excluding profile creation. No cart change or order occurred. The SDK did not report billed cost. This check is separate from the 40-intent local report.
+
+## Milestone 7 — Vercel Services follow-up, 26 December 2026
+
+- Configured Next.js and Express under one domain. The root has no Vite application. Added a private demo capability check, same-origin browser requests, exact deployment origins, a production PWA and a Node function entrypoint. The standalone server and simulator remain available. PostgreSQL holds encrypted chat state and deployed rate counters. Orders catch up to their persisted deadlines on tracking and cancellation.
+- `npm.cmd run db:generate`, `npm.cmd run db:validate` and `docker compose config --quiet` passed. After verifying that only the new additive migration was pending, `npm.cmd run db:migrate` applied it to the local Compose development database. From `apps/api`, `node node_modules/prisma/build/index.js migrate status` reported all three migrations current. The compiled app returned 200 for `/ready`. Both new tables were readable and the catalog still contained 120 restaurants and 3,000 dishes.
+- With the documented disposable IPv4 database, `npm.cmd run test:db` initially passed 44/45 tests while builds ran. The shared rate-limit test timed out. The rerun with unchanged limits passed 45/45 in 11 files. Coverage included migration recovery and reseeding, cross-instance chat, auth limits, lease recovery, high-value consent, replay, external MCP and tracking without a worker.
+- `npm.cmd run lint` initially flagged the Node global in the web configuration. After importing it explicitly, `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` (20 API, 1 web and 3 report tests with database suites disabled) and `npm.cmd run build` passed. `npm.cmd run test:browser:db` passed 3/3 twice, including Chromium installability, icon sizes, worker activation, offline reload and recovery, and both ordering journeys. The final run took 20.7 seconds.
+- Validated `vercel.json` against the published Vercel JSON schema. Windows denied CLI builder symlinks. Ran Vercel CLI 69.10.0 inside Linux against an isolated source copy with local test project settings, Node 22 and dummy credentials. The default service install omitted root test tooling. An intermediate `vercel build --prod` completed but selected the Express factory as handler and a second clean install removed API dependencies. Renamed the factory, limited API output to runtime entrypoints and installed from the root for both services. `vercel build --prod --standalone` passed and generated two services. Verified Prisma, Next manifest, icons, worker headers, binding and public routes in the output.
+- Loaded the packaged `apps/api/src/index.js` outside the source tree. Health and capabilities returned 200, protected cart and MCP returned 401 without authentication, and an unexpected origin received 403. Scanning 25 local client files detected no configured signing or Gemini secrets, private binding name or loopback API URLs. Only the example environment file is tracked.
+- `npm.cmd run format:check` and `git -c core.safecrlf=false diff --check` passed. No linked Vercel project or hosted database configuration was available. Live routing, HTTPS installation on a physical device and production database connectivity remain unverified. See the [release instructions](./README.md#vercel-services). No new Gemini calls or intent evaluation were run.

@@ -2,8 +2,11 @@ import { z } from "zod";
 import { errorResponse } from "@twiggy/contracts/auth";
 import { event, type ChatEvent, type ChatMessage } from "@twiggy/contracts/chat";
 const base = z
-  .url({ protocol: /^https?$/ })
-  .parse(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000");
+  .union([
+    z.literal(""),
+    z.url({ protocol: /^https?$/ }).refine((value) => new URL(value).origin === value),
+  ])
+  .parse(process.env.NEXT_PUBLIC_API_URL ?? "");
 async function request(
   path: string,
   token: string,

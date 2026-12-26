@@ -58,6 +58,7 @@ export const register = login.extend(preferences.shape);
 export const profile = preferences.extend({ email: z.email().nullable() });
 export const profilePatch = preferences.partial().refine((value) => Object.keys(value).length > 0);
 export const token = z.strictObject({ token: z.string().min(1) });
+export const capabilities = z.strictObject({ demo: z.boolean() });
 export const errorResponse = z.strictObject({ error: z.string(), code: z.string() });
 export type Preferences = z.infer<typeof preferences>;
 export type Profile = z.infer<typeof profile>;

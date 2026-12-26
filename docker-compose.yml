@@ -67,6 +67,8 @@ services:
         condition: service_completed_successfully
   web:
     <<: *image
+    environment:
+      API_INTERNAL_URL: http://api:4000
     command: ["npm", "start", "-w", "@twiggy/web"]
     ports: ["127.0.0.1:3000:3000"]
     depends_on:

@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { z } from "zod";
 import { token } from "@twiggy/contracts/auth";
 import { event, type ChatEvent } from "@twiggy/contracts/chat";
-import { createApp } from "../apps/api/src/app.js";
+import { createApp } from "../apps/api/src/createApp.js";
 import { getEnvironment } from "../apps/api/src/config/env.js";
 import { createPrismaClient } from "../apps/api/src/db/prisma.js";
 import { sample, evaluate, aggregate, type Sample } from "./evalReport.js";

@@ -98,6 +98,30 @@ integration("Order safety", () => {
     await simulate(ctx);
     expect(order.parse((await api.get(url).set("Authorization", a)).body).status).toBe("CANCELLED");
   });
+  it("catches up after idle time and enforces the dispatch cutoff without a worker", async () => {
+    const a = await user();
+    await add(a);
+    const placed = order.parse((await place(a, (await review(a)).confirmationId).expect(201)).body);
+    const url = "/api/orders/" + placed.orderId;
+    advance(90);
+    await api
+      .post(url + "/cancel")
+      .set("Authorization", a)
+      .expect(409);
+    const results = await Promise.all([
+      api.get(url).set("Authorization", a),
+      api.get(url).set("Authorization", a),
+    ]);
+    for (const response of results) {
+      const data = order.parse(response.body);
+      expect(data.status).toBe("OUT_FOR_DELIVERY");
+      expect(data.history.map((e) => Date.parse(e.at) - Date.parse(placed.history[0]!.at))).toEqual(
+        [0, 30000, 60000, 90000],
+      );
+    }
+    advance(30);
+    expect(order.parse((await api.get(url).set("Authorization", a)).body).status).toBe("DELIVERED");
+  });
   it("persists each due transition exactly once and denies cancellation at dispatch", async () => {
     const a = await user();
     await add(a);

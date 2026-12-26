@@ -7,6 +7,45 @@ const validEnvironment = {
 };
 
 describe("getEnvironment", () => {
+  const hosted = {
+    ...validEnvironment,
+    VERCEL: "1",
+    VERCEL_ENV: "preview",
+    VERCEL_URL: "twiggy-123.vercel.app",
+    VERCEL_BRANCH_URL: "twiggy-git-main.vercel.app",
+    VERCEL_PROJECT_PRODUCTION_URL: "twiggy.example.com",
+    DATABASE_URL: "postgresql://example.test/twiggy?sslmode=require",
+  };
+  it("allows only exact deployed origins and keeps production separate from previews", () => {
+    const preview = getEnvironment(hosted);
+    expect([...preview.origins]).toEqual([
+      "https://twiggy-123.vercel.app",
+      "https://twiggy-git-main.vercel.app",
+    ]);
+    expect(preview.EVAL_TOKEN_ENDPOINT_ENABLED).toBe(false);
+    const prod = getEnvironment({
+      ...hosted,
+      VERCEL_ENV: "production",
+      WEB_ORIGIN: "https://orders.example.com",
+    });
+    expect(prod.origins.has("https://orders.example.com")).toBe(true);
+    expect(prod.origins.has("https://twiggy.example.com")).toBe(true);
+    expect(prod.origins.has("http://localhost:3000")).toBe(false);
+  });
+  it("rejects local deployment settings without logging credentials", () => {
+    for (const WEB_ORIGIN of [
+      "http://localhost:3000",
+      "https://orders.example.com/chat",
+      "https://user:password@example.com",
+    ]) {
+      expect(() => getEnvironment({ ...hosted, WEB_ORIGIN })).toThrow(
+        /^Invalid environment variables WEB_ORIGIN$/,
+      );
+    }
+    expect(() =>
+      getEnvironment({ ...hosted, DATABASE_URL: validEnvironment.DATABASE_URL }),
+    ).toThrow(/^Invalid environment variables DATABASE_URL$/);
+  });
   it("applies safe development defaults and parses configured values", () => {
     const environment = getEnvironment({
       ...validEnvironment,

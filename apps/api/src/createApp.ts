@@ -4,15 +4,17 @@ import { authenticate } from "./auth/authMiddleware.js";
 import { mcpEndpoint } from "./mcp/mcpServer.js";
 import { chatRoutes } from "./agent/chatService.js";
 import express from "express";
+import { capabilities } from "@twiggy/contracts/auth";
 import { authRoutes } from "./auth/authRoutes.js";
 import { handleError, type Context } from "./http.js";
 export function createApp(ctx: Context) {
   const app = express();
   app.disable("x-powered-by");
+  if (ctx.env.deployed) app.set("trust proxy", 1);
   app.use((req, res, next) => {
     res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     const origin = req.get("origin");
-    if (origin && origin !== ctx.env.WEB_ORIGIN) {
+    if (origin && !ctx.env.origins.has(origin)) {
       res.status(403).json({ code: "ORIGIN", error: "Origin denied." });
       return;
     }
@@ -31,6 +33,9 @@ export function createApp(ctx: Context) {
   app.use(express.json({ limit: "32kb" }));
   app.get("/health", (_req, res) => {
     res.json({ ok: true });
+  });
+  app.get("/internal/capabilities", (_req, res) => {
+    res.json(capabilities.parse({ demo: ctx.env.EVAL_TOKEN_ENDPOINT_ENABLED }));
   });
   app.get("/ready", async (_req, res) => {
     await ctx.db.$queryRaw`SELECT 1`;

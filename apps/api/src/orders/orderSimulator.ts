@@ -1,5 +1,6 @@
 import type { OrderStatus, Prisma } from "@prisma/client";
 import { Problem, type Context } from "../http.js";
+import { withOwner } from "../commerce/cartService.js";
 const next: Partial<Record<OrderStatus, OrderStatus>> = {
   PLACED: "ACCEPTED",
   ACCEPTED: "PREPARING",
@@ -43,23 +44,33 @@ export async function advanceStatus(
     },
   });
 }
+// A serverless deployment may have no polling worker between placement and the next read.
+export async function catchUp(
+  db: Prisma.TransactionClient,
+  userId: string,
+  orderId: string,
+  now: Date,
+) {
+  for (let i = 0; i < Object.keys(next).length; i++) {
+    const event = await db.orderStatusEvent.findFirst({
+      where: { orderId, order: { userId }, dueAt: { lte: now } },
+      select: { status: true, dueAt: true },
+    });
+    if (!event?.dueAt) return;
+    const target = next[event.status];
+    if (!target) return;
+    await advanceStatus(db, userId, orderId, event.status, target, event.dueAt);
+  }
+}
 export async function simulate(ctx: Context) {
   const now = ctx.now();
   const due = await ctx.db.orderStatusEvent.findMany({
     where: { dueAt: { lte: now } },
-    select: { order: { select: { id: true, userId: true } }, dueAt: true, status: true },
+    select: { order: { select: { id: true, userId: true } } },
     take: 100,
     orderBy: { dueAt: "asc" },
   });
-  for (const { order, status, dueAt } of due) {
-    const target = next[status];
-    if (!target || !dueAt) continue;
-    try {
-      await ctx.db.$transaction((db) =>
-        advanceStatus(db, order.userId, order.id, status, target, dueAt),
-      );
-    } catch (e) {
-      if (!(e instanceof Problem && e.code === "RACE")) throw e;
-    }
+  for (const { order } of due) {
+    await withOwner(ctx, order.userId, (db) => catchUp(db, order.userId, order.id, now));
   }
 }

@@ -1,29 +1,15 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import type { Preview } from "@twiggy/contracts/cart";
-import {
-  event,
-  message,
-  type ChatEvent,
-  type ChatMessage,
-  type Choice,
-} from "@twiggy/contracts/chat";
+import { beginTurn, type Session } from "./chatSession.js";
+import { event, message, type ChatEvent, type ChatMessage } from "@twiggy/contracts/chat";
 import { tighten } from "../catalog/catalogService.js";
-import type { Filters, Restrictions } from "@twiggy/contracts/catalog";
+import type { Filters } from "@twiggy/contracts/catalog";
 import { identity } from "../auth/authMiddleware.js";
 import { parse, Problem, type Context } from "../http.js";
 import { connect, planSearch, type AgentTools, type Emit, type Usage } from "./agentTools.js";
 import { interpret, count, quantityWord } from "./intent.js";
 import { choicesFor, alternativeFor } from "./recommendations.js";
 type Outcome = Extract<ChatEvent, { type: "result" }>["outcome"];
-type Session = {
-  expires: number;
-  constraints?: Restrictions;
-  pending?: { turn: string; value: Preview };
-  options?: { choices: Choice[]; criteria: Filters };
-  orderId?: string;
-  busy?: boolean;
-};
 function say(emit: Emit, text: string) {
   for (const part of text.match(/\S+\s*/g) ?? []) emit({ type: "text", text: part });
 }
@@ -50,7 +36,13 @@ async function respond(
       acknowledgement ? { acknowledgement } : { constraints: state.constraints },
     );
     const turn = randomUUID();
-    state.pending = { turn, value };
+    state.pending = {
+      turn,
+      value: {
+        confirmationId: value.confirmationId,
+        requiresAdditionalConfirmation: value.requiresAdditionalConfirmation,
+      },
+    };
     const { cart, address, expiresAt, requiresAdditionalConfirmation } = value;
     emit({
       type: "preview",
@@ -205,19 +197,11 @@ async function respond(
   return add(best.id, best.quantity, "add", criteria);
 }
 export function chatRoutes(ctx: Context) {
-  const sessions = new Map<string, Session>();
   const router = Router();
   router.post("/chat", async (req, res) => {
     const input = parse(message, req.body);
-    const { bearer } = identity(res);
-    const key = createHash("sha256").update(bearer).digest("hex");
-    const now = ctx.now().getTime();
-    for (const [id, s] of sessions) if (s.expires <= now && !s.busy) sessions.delete(id);
-    const state: Session = sessions.get(key) ?? { expires: 0 };
-    if (state.busy) throw new Problem(409, "BUSY", "Wait for the current message to finish.");
-    state.busy = true;
-    state.expires = now + 3600000;
-    sessions.set(key, state);
+    const { bearer, userId } = identity(res);
+    const { state, finish } = await beginTurn(ctx, userId, bearer);
     res.set({ "Content-Type": "application/x-ndjson; charset=utf-8", "X-Accel-Buffering": "no" });
     res.flushHeaders();
     const emit: Emit = (e) => {
@@ -227,7 +211,7 @@ export function chatRoutes(ctx: Context) {
     let outcome: Outcome = "error";
     let tools: AgentTools | undefined;
     try {
-      tools = await connect(ctx, bearer, emit);
+      tools = await connect(ctx, { bearer, userId }, emit);
       outcome = await respond(ctx, input, tools, state, emit, usage);
     } catch (error) {
       delete state.pending;
@@ -247,7 +231,13 @@ export function chatRoutes(ctx: Context) {
           "The ordering service couldn’t complete this request. Check your cart before retrying.",
         );
     } finally {
-      state.busy = false;
+      try {
+        await finish();
+      } catch {
+        outcome = "error";
+        say(emit, "Couldn’t save the conversation. Check your cart and orders before retrying.");
+      }
+      await tools?.close();
       emit({
         type: "result",
         outcome,
@@ -255,7 +245,6 @@ export function chatRoutes(ctx: Context) {
         ...usage,
       });
       res.end();
-      await tools?.close();
     }
   });
   return router;

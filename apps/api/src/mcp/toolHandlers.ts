@@ -21,7 +21,7 @@ export function registerCommerce(server: McpServer, ctx: Context, userId: string
     place_order: (v: unknown) =>
       placeOrder(ctx, userId, parse(tools.place_order.inputSchema, v).confirmationId),
     track_order: (v: unknown) =>
-      track(ctx.db, userId, parse(tools.track_order.inputSchema, v).orderId),
+      track(ctx, userId, parse(tools.track_order.inputSchema, v).orderId),
     cancel_order: (v: unknown) =>
       cancel(ctx, userId, parse(tools.cancel_order.inputSchema, v).orderId),
   } satisfies Record<ToolName, (v: unknown) => Promise<unknown>>;

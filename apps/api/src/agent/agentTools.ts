@@ -1,4 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { commerceServer } from "../mcp/mcpServer.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { APICallError, generateText, tool } from "ai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
@@ -9,14 +11,24 @@ import type { ChatEvent } from "@twiggy/contracts/chat";
 import { tighten } from "../catalog/catalogService.js";
 import { Problem, parse, type Context } from "../http.js";
 export type Emit = (event: ChatEvent) => void;
-export async function connect(ctx: Context, bearer: string, emit: Emit) {
+export async function connect(
+  ctx: Context,
+  { bearer, userId }: { bearer: string; userId: string },
+  emit: Emit,
+) {
   const client = new Client({ name: "genie", version: "1" });
-  const url = new URL("http://127.0.0.1:" + ctx.env.API_PORT + "/mcp");
-  await client.connect(
-    new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { Authorization: "Bearer " + bearer } },
-    }),
-  );
+  if (ctx.env.VERCEL === "1") {
+    const [caller, receiver] = InMemoryTransport.createLinkedPair();
+    await commerceServer(ctx, userId).connect(receiver);
+    await client.connect(caller);
+  } else {
+    const url = new URL("http://127.0.0.1:" + ctx.env.API_PORT + "/mcp");
+    await client.connect(
+      new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: { Authorization: "Bearer " + bearer } },
+      }),
+    );
+  }
   function adapter<N extends ToolName, T extends Record<string, unknown>>(
     name: N,
     output: z.ZodType<T>,

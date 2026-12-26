@@ -6,10 +6,12 @@ import { Brand, Bowl } from "./brand";
 import { Button } from "./ui/button";
 
 export function Account({
+  demo,
   session,
   onReady,
   onClose,
 }: {
+  demo: boolean;
   session: { jwt: string; profile: Profile } | null;
   onReady: (jwt: string, p: Profile) => void;
   onClose: () => void;
@@ -211,7 +213,7 @@ export function Account({
                     : "Create account"}
             <ArrowRight size={18} />
           </Button>
-          {mode === "login" && (
+          {mode === "login" && demo && (
             <Button
               variant="outline"
               onClick={() => {

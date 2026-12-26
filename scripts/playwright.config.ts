@@ -14,7 +14,7 @@ export default defineConfig({
     {
       cwd: __dirname + "/../apps/web",
       command: "node ../../node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3300",
-      env: { NODE_ENV: "production" },
+      env: { NODE_ENV: "production", API_INTERNAL_URL: "http://127.0.0.1:4300" },
       url: "http://127.0.0.1:3300/chat",
     },
   ],

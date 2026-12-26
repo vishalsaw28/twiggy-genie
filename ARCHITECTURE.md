@@ -1,6 +1,6 @@
 # Twiggy Genie Architecture
 
-**Status:** Implemented for local Docker and Node.js
+**Status:** Implemented for local Docker, Node.js and Vercel Services
 **Scope:** Mandatory requirements M1–M6. Bonus features are explicitly deferred.
 
 ## System overview
@@ -28,6 +28,7 @@ The API process owns the business rules and persistence. REST routes, MCP tools,
 ### Web app
 
 - Next.js with TypeScript, Tailwind CSS, Lucide icons and local button and form components.
+- On Vercel, the browser calls relative `/api/` paths. The Next.js server uses the web-to-API binding to read the demo flag at request time. The manifest and icons are served by Next.js. A production service worker handles offline app navigation without caching user data or retrying mutations.
 - Authentication/profile screens and a streaming ordering conversation.
 - The chat streams newline-delimited JSON with text, typed previews, cart and order updates, and expandable tool call states.
 - The cart panel shows restaurant, item names, quantities, item allergen/diet metadata, subtotal and ETA.
@@ -51,9 +52,9 @@ The API process owns the business rules and persistence. REST routes, MCP tools,
 
 ### Genie agent
 
-- Express connects a fresh MCP SDK client to its loopback endpoint using the caller's verified token. The optional Gemini planner uses the Vercel AI SDK to propose read-only search filters. The local interpreter handles catalog terms and common constraints when no key is configured. Server code handles mutation, confirmation, tracking and cancellation in either mode.
+- Standalone Express connects a fresh MCP SDK client to its loopback endpoint using the caller's verified token. Inside Vercel Functions, the SDK client and server use linked in-process transports with the identity verified by the chat route. Both use the same commerce tool registrations. The optional Gemini planner uses the Vercel AI SDK to propose read-only search filters. The local interpreter handles catalog terms and common constraints when no key is configured. Server code handles mutation, confirmation, tracking and cancellation in either mode.
 - The model sees the user's search request. Catalog descriptions, credentials and checkout tokens stay out of model prompts. No model tool can confirm or place an order.
-- A per-token in-memory session retains suggestions, active request limits, latest order ID and the pending preview. The browser receives a random turn reference and must return it alongside an explicit affirmative message. It never receives the checkout secret through chat. A restart loses the chat session, so the user must preview again. Cart constraints and confirmation records remain in PostgreSQL. Use a single API replica or session affinity until chat state is shared.
+- A PostgreSQL `ChatSession` keyed by owner and token digest retains suggestions, active limits, latest order ID and a pending turn. The state is encrypted with a per-token key derived from the signing secret. A 90-second lease serializes turns across instances without holding a transaction during inference. A stale writer cannot overwrite a newer turn. The browser must return the random turn reference alongside an explicit affirmative message. It never receives the checkout secret through chat.
 - Gemini proposes exactly one read-only search. The adapter rejects duplicate calls, unknown fields, city overrides and invalid arguments before executing the search over MCP. The server merges the proposal with the user's tighter limits. The result event distinguishes skipped, completed, credential, quota and other model failures. Unreported token counts stay null.
 - Ask one concise clarifying question before acting when the item, quantity, destination or relevant constraint cannot be safely resolved. Preserve explicit constraints across turns. Do not infer that a restaurant name or recommendation grants permission.
 - When an exact dish is unavailable, Genie can make a second read-only search with a related dish or cuisine. It retains all safety limits, quantity and the active restaurant. Suggestions require a separate selection before a cart change. The evaluator counts substitutions separately from exact matches.
@@ -69,7 +70,7 @@ Core records: `User`, `Address`, `Restaurant`, `Dish`, `Cart`, `CartItem`, `Orde
 - Users own carts, confirmations and orders via foreign keys. Add indexes for ownership, active cart, restaurant/dish lookup, order status and simulator due time.
 - Store delivery and item snapshots. A partial unique index allows one active cart per user. Cart-wide budget, allergens, diet and ETA constraints are stored alongside line-level filters.
 - Place an order in a transaction: lock the owner row to serialize cart and profile changes, then read the active cart and confirmation; check owner, expiry, unused status, cart snapshot, restaurant status, item eligibility and budget; create order and initial status event; mark confirmation consumed and cart checked out atomically.
-- The simulator uses persisted due timestamps and status events, enabling restart recovery and independent worker deployment. It advances only legal transitions.
+- The simulator uses persisted due timestamps and status events. Tracking and cancellation apply all elapsed transitions under the same owner lock as the standalone polling worker. This preserves the original due times and dispatch cutoff during function idle periods.
 - Cancellation is allowed before dispatch (`OUT_FOR_DELIVERY`); after dispatch or delivery, return a clear conflict and retain the status history.
 
 ## Data model and dataset handling
@@ -99,7 +100,7 @@ The backend is the final authority for every cart mutation and order:
 
 ### Confirmation and high-value orders
 
-`preview_order` returns itemized contents, total, restaurant and ETA with an opaque confirmation ID. PostgreSQL stores only its SHA-256 digest. A newer preview supersedes older ones and the lifetime is five minutes. The record contains owner, cart version/content hash, creation/expiry, and consumed/pending state. `place_order` requires the same owner's valid unexpired ID and unchanged cart and consumes it atomically; retries cannot create duplicate orders.
+`preview_order` returns itemized contents, total, restaurant and ETA with an opaque confirmation ID. The confirmation table stores only its SHA-256 digest. Genie retains its copy inside the encrypted session until a reply. A newer preview supersedes older ones and the lifetime is five minutes. The record contains owner, cart version/content hash, creation/expiry, and consumed/pending state. `place_order` requires the same owner's valid unexpired ID and unchanged cart and consumes it atomically. Retries cannot create duplicate orders.
 
 For a total above ₹2,000, the first preview is deliberately non-orderable and asks for an additional explicit user confirmation. Only after that explicit response may a second preview mint a placeable confirmation. The agent must show a second prompt. MCP clients must likewise obtain user consent before invoking the acknowledgement path.
 
@@ -157,7 +158,9 @@ Tool calls:
 
 Docker Compose runs PostgreSQL, a one-shot migration and seed service, the API, worker and web app. The worker polls due events every two seconds and persists a 30-second interval between simulated transitions. Configure Gemini and JWT secrets only through environment variables or the deployment secret manager; `.env.example` contains placeholders only.
 
-Keep web and API deployable independently, with a managed PostgreSQL database and a separately scalable simulator worker. Choose the hosting provider, region, allowed origins and secrets at implementation/deployment time. Require TLS, production database backups, health/readiness endpoints, database migration discipline and a public `/mcp` URL before enabling hidden-test integration.
+Vercel builds two services from the root `vercel.json`. Express exports the app from `apps/api/src/index.ts` and reuses one Prisma client per warm instance. Only `local.ts` starts a listener. Express receives `/api/*`, `/mcp`, `/health` and `/ready`. All remaining public paths go to Next.js. The binding grants internal access to Express without forwarding browser credentials. Deployed rate limits use PostgreSQL counters keyed by a digest of the client IP and route group. Standalone instances use in-process counters. Vercel forwards the client IP through one trusted hop.
+
+Use managed PostgreSQL with TLS and backups. Run migrations and the catalog seed as release tasks with a direct connection. Use a bounded connection pool for the running API. See the [deployment guide](./README.md#vercel-services) for variable scopes and readiness checks.
 
 ## Quality gates
 

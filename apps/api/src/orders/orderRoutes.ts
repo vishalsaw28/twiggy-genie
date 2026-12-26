@@ -23,7 +23,7 @@ export function orderRoutes(ctx: Context) {
       );
   });
   router.get("/orders/:orderId", async (req, res) => {
-    res.json(await track(ctx.db, identity(res).userId, parse(orderInput, req.params).orderId));
+    res.json(await track(ctx, identity(res).userId, parse(orderInput, req.params).orderId));
   });
   router.post("/orders/:orderId/cancel", async (req, res) => {
     parse(empty, req.body ?? {});
